@@ -754,3 +754,16 @@
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+/* Scrollable panels keep wheel/touch scrolling but never draw a scrollbar.
+   Unlayered, so it beats the global `* { scrollbar-width: thin }` rule. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

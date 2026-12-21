@@ -193,7 +193,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
           <X className="w-4 h-4" />
         </button>
 
-        <div className="overflow-y-auto overscroll-contain">
+        <div className="overflow-y-auto overscroll-contain no-scrollbar">
         
         {/* Icon circle — matches the reference Scan & Pay screen */}
         <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shadow-[0_0_36px_-8px_rgba(79,107,255,0.7)]">
