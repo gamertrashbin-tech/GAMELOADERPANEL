@@ -2465,6 +2465,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'design' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'hidden'}>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Website Logo</label>
+                <p className="text-[11px] text-slate-500 -mt-1 mb-2">Also shown as the round badge on the login page (in place of the lock icon). Clear the URL below to show the lock icon instead.</p>
                 <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
                   <div className="w-16 h-16 rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 flex items-center justify-center shrink-0">
                     <img src={websiteLogoUrl || '/logo.jpg'} alt="Website logo" className="w-full h-full object-contain" />

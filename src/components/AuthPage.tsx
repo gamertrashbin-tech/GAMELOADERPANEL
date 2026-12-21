@@ -54,6 +54,11 @@ export function AuthPage({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // Falls back to the lock icon if the admin's logo URL is broken/unreachable.
+  const [failedLogo, setFailedLogo] = useState('');
+
+  // Admin-controlled logo for the login header (empty = show lock icon).
+  const logoSrc = (websiteLogoUrl || '').trim();
 
   // Scan & Pay opened straight after registration.
   const [pendingUser, setPendingUser] = useState<AppUser | null>(null);
@@ -156,12 +161,23 @@ export function AuthPage({
       <div className="relative z-10 w-full max-w-md animate-slideUp">
         {/* Card */}
         <div className="rounded-[28px] border border-white/10 bg-[#121722]/95 shadow-2xl shadow-black/70 p-6 sm:p-8 glass-deep">
-          {/* Lock icon circle — reference screen header */}
+          {/* Header badge — shows the admin's website logo when one is set
+              (Admin → Website Editor → Design & Branding), otherwise a plain
+              lock icon. No glow effect. */}
           <div className="flex flex-col items-center text-center mb-6">
-            <div className="relative mb-4">
-              <div className="absolute inset-0 rounded-full bg-emerald-500/25 blur-xl" />
-              <div className="relative w-24 h-24 rounded-full bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_44px_-10px_rgba(79,107,255,0.75)]">
-                <Lock className="w-11 h-11 text-emerald-400" strokeWidth={2.2} />
+            <div className="mb-4">
+              <div className="w-24 h-24 rounded-full bg-white/[0.04] border border-white/10 overflow-hidden flex items-center justify-center">
+                {logoSrc && failedLogo !== logoSrc ? (
+                  <img
+                    key={logoSrc}
+                    src={logoSrc}
+                    alt={websiteName}
+                    onError={() => setFailedLogo(logoSrc)}
+                    className="w-full h-full object-contain p-2.5"
+                  />
+                ) : (
+                  <Lock className="w-11 h-11 text-slate-400" strokeWidth={2.2} />
+                )}
               </div>
             </div>
             <h1 className="text-3xl sm:text-[34px] font-black text-white tracking-tight leading-tight">
