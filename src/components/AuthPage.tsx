@@ -160,21 +160,22 @@ export function AuthPage({
     }
   };
 
-  // The server created the account together with the credited balance, so the
-  // user is returned to Sign In with the username filled in and told the
-  // money landed — they type their password and they are in.
+  // The server created the account together with the credited balance. NO
+  // auto-login: the user is dropped on a clean Sign In screen and signs in
+  // themselves with the username + password they chose at registration.
   const handlePaymentSuccess = () => {
     if (!pendingRegistration) return;
     const { username } = pendingRegistration;
     setPendingRegistration(null);
     setPendingPackage(null);
     setMode('signin');
-    setUsernameInput(username);
+    setUsernameInput('');
     setPasswordInput('');
     setConfirmInput('');
+    setPackageId('');
     setShowPassword(false);
     setError('');
-    setNotice(`Payment received and balance added to ${username}. You can now login with your password.`);
+    setNotice(`Payment received and balance added to ${username}. Login with your username and password to continue.`);
   };
 
   const handleSignOut = () => {
