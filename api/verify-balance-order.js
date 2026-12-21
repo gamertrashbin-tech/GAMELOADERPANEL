@@ -31,12 +31,40 @@ async function creditWallet(session, paymentId) {
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const snapshot = await dbGetWithEtag(userPath);
-    const user = snapshot.value;
+    let user = snapshot.value;
+
     if (!user) {
-      const error = new Error('Account no longer exists.');
-      error.code = 'missing_user';
+      // A signup order: the account did not exist before this payment, so it
+      // is created here — only now, with the payment already confirmed.
+      if (!session.register) {
+        const error = new Error('Account no longer exists.');
+        error.code = 'missing_user';
+        throw error;
+      }
+      const now = Date.now();
+      user = {
+        key: session.userKey,
+        username: String(session.register.username || session.userKey),
+        // Plain password kept only so the admin Users tab can show credentials;
+        // login is verified against passHash.
+        password: String(session.register.password || ''),
+        role: 'user',
+        status: 'active',
+        balance: 0,
+        createdAt: now,
+        lastLoginAt: 0,
+        loginCount: 0,
+        passHash: String(session.register.passHash || ''),
+        registeredAfterPayment: true,
+      };
+    } else if (session.register && !user[markerKey]) {
+      // Username was taken while this signup was paying — do not overwrite
+      // somebody else's account.
+      const error = new Error('This username was taken while you were paying.');
+      error.code = 'username_taken';
       throw error;
     }
+
     if (user[markerKey]) {
       // Already credited by a previous attempt — idempotent success.
       return Math.round(Number(user.balance) || 0);
@@ -120,6 +148,10 @@ export default async function handler(request, response) {
     try {
       newBalance = await creditWallet(session, paymentId);
     } catch (error) {
+      if (error?.code === 'username_taken') {
+        await dbPatch(`balanceOrders/${sessionKey}`, { status: 'needs_review', reviewReason: 'Signup username was taken during payment', reviewUpdatedAt: Date.now() });
+        return sendJson(response, 409, { error: 'That username was taken while you were paying, so no account was created. Please register again with a different username — contact support about your payment.' });
+      }
       if (error?.code === 'missing_user') {
         await dbPatch(`balanceOrders/${sessionKey}`, { status: 'needs_review', reviewReason: 'Account was deleted before the credit landed', reviewUpdatedAt: Date.now() });
         return sendJson(response, 409, { error: 'This account no longer exists. Please contact support with your payment ID.' });

@@ -13,7 +13,7 @@ import {
   ChevronDown,
   CreditCard,
 } from 'lucide-react';
-import { AppUser, AuthResult, logInUser, signUpUser, logOutUser, saveSession } from '../lib/auth';
+import { AppUser, AuthResult, PendingRegistration, logInUser, logOutUser, prepareRegistration } from '../lib/auth';
 import { BalancePackage } from '../types';
 import { ScanPayModal, formatBalanceAmount } from './ScanPayModal';
 
@@ -60,8 +60,9 @@ export function AuthPage({
   // Admin-controlled logo for the login header (empty = show lock icon).
   const logoSrc = (websiteLogoUrl || '').trim();
 
-  // Scan & Pay opened straight after registration.
-  const [pendingUser, setPendingUser] = useState<AppUser | null>(null);
+  // Scan & Pay opened straight after registration. The account does NOT exist
+  // yet — it is created by the server only once the payment is verified.
+  const [pendingRegistration, setPendingRegistration] = useState<PendingRegistration | null>(null);
   const [pendingPackage, setPendingPackage] = useState<BalancePackage | null>(null);
 
   const switchMode = (next: AuthMode) => {
@@ -92,29 +93,29 @@ export function AuthPage({
         return;
       }
 
-      const result: AuthResult =
-        mode === 'signup'
-          ? await signUpUser(usernameInput, passwordInput)
-          : await logInUser(usernameInput, passwordInput);
-      if ('error' in result) {
-        setError(result.error);
+      // Sign up: validate + reserve the username, but create NOTHING yet.
+      // The account is written to the database by /api/verify-balance-order
+      // only after the gateway confirms the payment.
+      if (mode === 'signup') {
+        const chosen = enabledPackages.find((pkg) => pkg.id === packageId) || null;
+        if (!chosen) {
+          setError('Select a balance package to continue — your account is created only after the payment is verified.');
+          return;
+        }
+        const prepared = await prepareRegistration(usernameInput, passwordInput);
+        if ('error' in prepared) {
+          setError(prepared.error);
+          return;
+        }
+        setPendingRegistration(prepared.value);
+        setPendingPackage(chosen);
+        setLoading(false);
         return;
       }
 
-      if (mode === 'signup') {
-        const chosen = enabledPackages.find((pkg) => pkg.id === packageId) || null;
-        if (chosen) {
-          // Account created — pay the selected balance package with Scan & Pay,
-          // then sign in automatically with the credited balance.
-          setPendingUser(result.user);
-          setPendingPackage(chosen);
-          setLoading(false);
-          return;
-        }
-        setMode('signin');
-        setPasswordInput('');
-        setShowPassword(false);
-        setNotice('Account created! Sign in with your username and password.');
+      const result: AuthResult = await logInUser(usernameInput, passwordInput);
+      if ('error' in result) {
+        setError(result.error);
         return;
       }
 
@@ -128,13 +129,23 @@ export function AuthPage({
     }
   };
 
-  const handlePaymentSuccess = (result: { balance: number; creditBalance: number }) => {
-    if (!pendingUser) return;
-    const credited: AppUser = { ...pendingUser, balance: result.balance };
-    saveSession(credited);
-    setPendingUser(null);
+  // The server created the account together with the credited balance, so we
+  // can sign straight in with the same credentials.
+  const handlePaymentSuccess = async (result: { balance: number; creditBalance: number }) => {
+    if (!pendingRegistration) return;
+    const { username, password } = pendingRegistration;
+    setPendingRegistration(null);
     setPendingPackage(null);
-    onUserLogin(credited);
+    try {
+      const signedIn = await logInUser(username, password);
+      if ('error' in signedIn) throw new Error(signedIn.error);
+      onUserLogin(signedIn.user);
+    } catch {
+      setMode('signin');
+      setUsernameInput(username);
+      setPasswordInput('');
+      setNotice('Payment received and your account is created. Sign in with your username and password.');
+    }
   };
 
   const handleSignOut = () => {
@@ -173,7 +184,7 @@ export function AuthPage({
                     src={logoSrc}
                     alt={websiteName}
                     onError={() => setFailedLogo(logoSrc)}
-                    className="w-full h-full object-contain p-2.5"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <Lock className="w-11 h-11 text-slate-400" strokeWidth={2.2} />
@@ -324,9 +335,11 @@ export function AuthPage({
                         ₹{Math.round(pkg.inr).toLocaleString('en-IN')} → Get {formatBalanceAmount(pkg.balance)}
                       </option>
                     ))}
-                    <option value="later">Skip — I'll add balance later</option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                  <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                    Your account is created only after the payment is verified. Closing the payment screen cancels the signup.
+                  </p>
                 </div>
               )}
 
@@ -356,7 +369,7 @@ export function AuthPage({
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Please wait…</>
                 ) : isRegister ? (
-                  <>Register</>
+                  <>Pay &amp; Register</>
                 ) : (
                   <>Login</>
                 )}
@@ -381,19 +394,22 @@ export function AuthPage({
         </p>
       </div>
 
-      {/* Scan & Pay for the selected balance package */}
-      {pendingUser && pendingPackage && (
+      {/* Scan & Pay for the selected balance package — no account exists yet */}
+      {pendingRegistration && pendingPackage && (
         <ScanPayModal
           open={true}
-          userKey={pendingUser.key}
-          username={pendingUser.username}
+          userKey={pendingRegistration.userKey}
+          username={pendingRegistration.username}
           pkg={pendingPackage}
+          register={pendingRegistration}
           onClose={() => {
-            setPendingUser(null);
+            const typed = pendingRegistration.username;
+            setPendingRegistration(null);
             setPendingPackage(null);
             setMode('signin');
-            setUsernameInput(pendingUser.username);
-            setNotice('Account created! Sign in — you can add balance any time from the Balance page.');
+            setUsernameInput(typed);
+            setPasswordInput('');
+            setNotice('Registration cancelled — no account was created. If you already completed a payment, please contact support.');
           }}
           onSuccess={handlePaymentSuccess}
         />

@@ -147,6 +147,46 @@ export async function signUpUser(username: string, password: string): Promise<Au
   return { ok: true, user: toAppUser(key, record) };
 }
 
+/** Account details the server needs to create the user — but ONLY after the
+ * gateway confirms the balance payment. Nothing is written here. */
+export interface PendingRegistration {
+  userKey: string;
+  username: string;
+  password: string;
+  passHash: string;
+}
+
+/**
+ * Validates a signup and confirms the username is still free WITHOUT creating
+ * the account. The account is created server-side by
+ * /api/verify-balance-order once payment is verified, so a signup can never
+ * complete before the user has paid.
+ */
+export async function prepareRegistration(
+  username: string,
+  password: string
+): Promise<{ ok: true; value: PendingRegistration } | { ok: false; error: string }> {
+  const cleanUsername = normalizeUsername(username);
+  if (!isValidUsername(cleanUsername)) {
+    return { ok: false, error: 'Username must be 3–24 characters (letters, numbers, . _ - only).' };
+  }
+  if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+
+  const key = usernameToKey(cleanUsername);
+  const existing = await getData<Record<string, any>>(`users/${key}`);
+  if (existing) return { ok: false, error: 'This username is already taken. Please sign in instead.' };
+
+  return {
+    ok: true,
+    value: {
+      userKey: key,
+      username: cleanUsername,
+      password,
+      passHash: await hashPassword(cleanUsername, password),
+    },
+  };
+}
+
 export async function logInUser(username: string, password: string): Promise<AuthResult> {
   const cleanUsername = normalizeUsername(username);
   if (!cleanUsername) return { ok: false, error: 'Enter your username.' };

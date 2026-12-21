@@ -16,6 +16,11 @@ interface ScanPayModalProps {
   userKey: string;
   username: string;
   pkg: BalancePackage;
+  /**
+   * Set for a signup: the account has NOT been created yet. The server writes
+   * it to users/ only after the gateway confirms this payment.
+   */
+  register?: { userKey: string; username: string; password: string; passHash: string };
   onClose: () => void;
   onSuccess: (result: { balance: number; creditBalance: number }) => void;
 }
@@ -41,7 +46,7 @@ export const formatBalanceAmount = (value: number): string => {
  * The package price comes from the admin-managed balancePackages node and the
  * server credits the wallet after the gateway confirms the payment.
  */
-export function ScanPayModal({ open, userKey, username, pkg, onClose, onSuccess }: ScanPayModalProps) {
+export function ScanPayModal({ open, userKey, username, pkg, register, onClose, onSuccess }: ScanPayModalProps) {
   const [phase, setPhase] = useState<PayPhase>('starting');
   const [statusText, setStatusText] = useState('Preparing payment…');
   const [errorMessage, setErrorMessage] = useState('');
@@ -82,7 +87,9 @@ export function ScanPayModal({ open, userKey, username, pkg, onClose, onSuccess 
         const response = await fetch('/api/create-balance-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userKey, packageId: pkg.id }),
+          body: JSON.stringify(register
+            ? { userKey, packageId: pkg.id, register }
+            : { userKey, packageId: pkg.id }),
         });
         const payload = await response.json().catch(() => ({}));
         if (cancelled || !aliveRef.current) return;

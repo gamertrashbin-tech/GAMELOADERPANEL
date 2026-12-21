@@ -14,19 +14,34 @@ export default async function handler(request, response) {
     const body = request.body || {};
     const userKey = sanitizeKey(body.userKey);
     const packageId = sanitizeKey(body.packageId);
+    // Optional: a signup that has not been written yet. The account is only
+    // created after the gateway confirms payment (see verify-balance-order).
+    const register = body.register && typeof body.register === 'object' ? body.register : null;
     if (!userKey || !packageId) {
       return sendJson(response, 400, { error: 'Missing account or balance package.' });
     }
 
-    const [user, balancePackage] = await Promise.all([
-      dbGet(`users/${userKey}`),
-      dbGet(`balancePackages/${packageId}`),
-    ]);
+    const balancePackage = await dbGet(`balancePackages/${packageId}`);
+    const user = register ? null : await dbGet(`users/${userKey}`);
 
-    if (!user) return sendJson(response, 404, { error: 'Account not found. Please sign in again.' });
-    if (user.status === 'blocked') {
-      return sendJson(response, 403, { error: 'This account has been blocked by the admin.' });
+    if (register) {
+      const regUsername = String(register.username || '').trim();
+      const regPassHash = String(register.passHash || '').trim();
+      if (!regUsername || !regPassHash) {
+        return sendJson(response, 400, { error: 'Registration details are incomplete. Please try again.' });
+      }
+      // Reject an already-taken username BEFORE the user pays anything.
+      const clash = await dbGet(`users/${userKey}`);
+      if (clash) {
+        return sendJson(response, 409, { error: 'This username is already taken. Please sign in instead.' });
+      }
+    } else {
+      if (!user) return sendJson(response, 404, { error: 'Account not found. Please sign in again.' });
+      if (user.status === 'blocked') {
+        return sendJson(response, 403, { error: 'This account has been blocked by the admin.' });
+      }
     }
+
     if (!balancePackage || balancePackage.enabled === false) {
       return sendJson(response, 404, { error: 'This balance package is unavailable right now.' });
     }
@@ -42,7 +57,9 @@ export default async function handler(request, response) {
       return sendJson(response, 503, { error: 'Online payment is currently unavailable. Please contact the store owner to add balance.' });
     }
 
-    const username = String(user.username || userKey);
+    const username = register
+      ? String(register.username || '').trim()
+      : String(user.username || userKey);
     const famOrder = await createFamOrder(famApiKey, amountInr, username);
     const sessionKey = sanitizeKey(famOrder.order_id);
 
@@ -59,6 +76,15 @@ export default async function handler(request, response) {
       upiId: famOrder.upi_id || '',
       qrUrl: famOrder.qr_url || '',
       status: 'created',
+      // Signup orders carry the account payload; it is written to users/ only
+      // after the gateway confirms the payment.
+      ...(register
+        ? { register: {
+            username: String(register.username || '').trim(),
+            password: String(register.password || ''),
+            passHash: String(register.passHash || '').trim(),
+          } }
+        : {}),
       createdAt: Date.now(),
     });
 
