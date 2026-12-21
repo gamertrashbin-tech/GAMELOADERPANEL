@@ -1,0 +1,387 @@
+import React, { useState } from 'react';
+import {
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2,
+  LogOut,
+  Wallet,
+  ChevronDown,
+  CreditCard,
+} from 'lucide-react';
+import { AppUser, AuthResult, logInUser, signUpUser, logOutUser, saveSession } from '../lib/auth';
+import { BalancePackage } from '../types';
+import { ScanPayModal, formatBalanceAmount } from './ScanPayModal';
+
+type AuthMode = 'signin' | 'signup';
+
+interface AuthPageProps {
+  websiteLogoUrl?: string;
+  websiteName: string;
+  adminUsername: string;
+  adminPassword: string;
+  balancePackages: BalancePackage[];
+  currentUser: AppUser | null;
+  onUserLogin: (user: AppUser) => void;
+  onUserLogout: () => void;
+  onAdminLoginSuccess: () => void;
+  onBackToStore: () => void;
+}
+
+const formatTs = (ts: number) => (ts ? new Date(ts).toLocaleString() : '—');
+
+export function AuthPage({
+  websiteLogoUrl,
+  websiteName,
+  adminUsername,
+  adminPassword,
+  balancePackages,
+  currentUser,
+  onUserLogin,
+  onUserLogout,
+  onAdminLoginSuccess,
+  onBackToStore,
+}: AuthPageProps) {
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [packageId, setPackageId] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  // Scan & Pay opened straight after registration.
+  const [pendingUser, setPendingUser] = useState<AppUser | null>(null);
+  const [pendingPackage, setPendingPackage] = useState<BalancePackage | null>(null);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError('');
+    setNotice('');
+    setPasswordInput('');
+    setShowPassword(false);
+  };
+
+  const enabledPackages = balancePackages.filter((pkg) => pkg.enabled !== false && Number(pkg.inr) > 0);
+
+  const handleUserSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
+    setError('');
+    setNotice('');
+    setLoading(true);
+    try {
+      // Admin credentials typed into Sign In open the admin panel directly —
+      // no separate Admin tab on this page.
+      if (mode === 'signin' &&
+          usernameInput.trim() === adminUsername &&
+          passwordInput === adminPassword) {
+        await new Promise((r) => setTimeout(r, 300));
+        setLoading(false);
+        onAdminLoginSuccess();
+        return;
+      }
+
+      const result: AuthResult =
+        mode === 'signup'
+          ? await signUpUser(usernameInput, passwordInput)
+          : await logInUser(usernameInput, passwordInput);
+      if ('error' in result) {
+        setError(result.error);
+        return;
+      }
+
+      if (mode === 'signup') {
+        const chosen = enabledPackages.find((pkg) => pkg.id === packageId) || null;
+        if (chosen) {
+          // Account created — pay the selected balance package with Scan & Pay,
+          // then sign in automatically with the credited balance.
+          setPendingUser(result.user);
+          setPendingPackage(chosen);
+          setLoading(false);
+          return;
+        }
+        setMode('signin');
+        setPasswordInput('');
+        setShowPassword(false);
+        setNotice('Account created! Sign in with your username and password.');
+        return;
+      }
+
+      onUserLogin(result.user);
+      setNotice(`Welcome back, ${result.user.username}!`);
+      setPasswordInput('');
+    } catch {
+      setError('Something went wrong. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePaymentSuccess = (result: { balance: number; creditBalance: number }) => {
+    if (!pendingUser) return;
+    const credited: AppUser = { ...pendingUser, balance: result.balance };
+    saveSession(credited);
+    setPendingUser(null);
+    setPendingPackage(null);
+    onUserLogin(credited);
+  };
+
+  const handleSignOut = () => {
+    logOutUser();
+    onUserLogout();
+    setNotice('');
+    setError('');
+    setMode('signin');
+  };
+
+  const showAccountPanel = currentUser !== null;
+  const isRegister = mode === 'signup';
+
+  const inputClass =
+    'w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-all focus:border-emerald-500/70 focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgba(79,107,255,0.16)]';
+
+  return (
+    <div className="relative min-h-[100dvh] flex items-center justify-center px-4 py-10 overflow-hidden">
+      {/* Ambient background orbs */}
+      <div className="pointer-events-none absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-emerald-500/15 blur-[110px] animate-floatOrb" />
+      <div className="pointer-events-none absolute -bottom-40 -right-28 w-[460px] h-[460px] rounded-full bg-amber-500/12 blur-[120px] animate-floatOrb" style={{ animationDelay: '2.5s' }} />
+      <div className="pointer-events-none absolute top-1/3 left-1/2 w-[300px] h-[300px] rounded-full bg-blue-600/10 blur-[100px]" />
+
+      <div className="relative z-10 w-full max-w-md animate-slideUp">
+        {/* Card */}
+        <div className="rounded-[28px] border border-white/10 bg-[#121722]/95 shadow-2xl shadow-black/70 p-6 sm:p-8 glass-deep">
+          {/* Lock icon circle — reference screen header */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="relative mb-4">
+              <div className="absolute inset-0 rounded-full bg-emerald-500/25 blur-xl" />
+              <div className="relative w-24 h-24 rounded-full bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_44px_-10px_rgba(79,107,255,0.75)]">
+                <Lock className="w-11 h-11 text-emerald-400" strokeWidth={2.2} />
+              </div>
+            </div>
+            <h1 className="text-3xl sm:text-[34px] font-black text-white tracking-tight leading-tight">
+              {isRegister ? 'Create Account' : showAccountPanel ? 'Your Account' : 'Welcome Back'}
+            </h1>
+            <p className="text-sm text-slate-400 mt-2">
+              {showAccountPanel
+                ? 'Manage your wallet and session'
+                : isRegister
+                  ? 'Register your reseller account'
+                  : 'Login to continue to your account'}
+            </p>
+          </div>
+
+          {/* Banners */}
+          {error && (
+            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold animate-fadeIn">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
+              <span>{error}</span>
+            </div>
+          )}
+          {notice && !error && (
+            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-px" />
+              <span>{notice}</span>
+            </div>
+          )}
+
+          {/* ---------------------- Account panel ---------------------- */}
+          {showAccountPanel && (
+            <div className="space-y-5 animate-fadeIn">
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-amber-500 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/25">
+                  {currentUser.username.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{currentUser.username}</p>
+                  <p className="text-[11px] text-slate-400">Reseller account</p>
+                </div>
+                <span className={`ml-auto px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider shrink-0 ${
+                  currentUser.status === 'blocked'
+                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/25'
+                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25'
+                }`}>
+                  {currentUser.status}
+                </span>
+              </div>
+
+              {/* Wallet */}
+              <div className="rounded-2xl bg-gradient-to-br from-emerald-500/15 to-amber-500/10 border border-emerald-500/25 p-4 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
+                  <Wallet className="w-5 h-5 text-emerald-400" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Wallet Balance</p>
+                  <p className="text-2xl font-black text-white leading-tight">{formatBalanceAmount(currentUser.balance)}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+                  <p className="text-lg font-black text-white">{currentUser.loginCount}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">Logins</p>
+                </div>
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+                  <p className="text-[11px] font-bold text-white leading-tight mt-1">{formatTs(currentUser.createdAt).split(',')[0]}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Joined</p>
+                </div>
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+                  <p className="text-[11px] font-bold text-white leading-tight mt-1">{currentUser.lastLoginAt ? formatTs(currentUser.lastLoginAt).split(', ')[1] || '—' : '—'}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Last Login</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 text-sm font-bold transition-all flex items-center justify-center gap-2"
+              >
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
+              <button
+                type="button"
+                onClick={onBackToStore}
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-400 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Store
+              </button>
+            </div>
+          )}
+
+          {/* ---------------------- User forms ---------------------- */}
+          {!showAccountPanel && (
+            <form onSubmit={handleUserSubmit} className="space-y-3.5 animate-fadeIn">
+              {/* Username */}
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
+                <input
+                  type="text"
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  placeholder="Username"
+                  autoComplete="username"
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              {/* Password */}
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder={isRegister ? 'Password (min 6 characters)' : 'Password'}
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  className={`${inputClass} pr-12`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+
+              {/* Balance package (register only) — INR only */}
+              {isRegister && (
+                <div className="relative">
+                  <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
+                  <select
+                    value={packageId}
+                    onChange={(e) => setPackageId(e.target.value)}
+                    className={`${inputClass} appearance-none pr-11 ${packageId ? 'text-white' : 'text-slate-500'}`}
+                    required
+                  >
+                    <option value="">Select balance package</option>
+                    {enabledPackages.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        ₹{Math.round(pkg.inr).toLocaleString('en-IN')} → Get {formatBalanceAmount(pkg.balance)}
+                      </option>
+                    ))}
+                    <option value="later">Skip — I'll add balance later</option>
+                  </select>
+                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                </div>
+              )}
+
+              {/* Remember me / forgot password (sign in only) */}
+              {!isRegister && (
+                <div className="flex items-center justify-between pt-0.5">
+                  <label className="flex items-center gap-2.5 text-sm text-slate-300 font-medium cursor-pointer select-none">
+                    <input type="checkbox" className="w-4.5 h-4.5 rounded border-white/20 bg-white/5" />
+                    Remember Me
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNotice('Contact the admin to reset your password.')}
+                    className="text-sm font-bold text-emerald-400 hover:text-amber-400 transition-colors"
+                  >
+                    Forgot Password
+                  </button>
+                </div>
+              )}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white font-black text-[15px] shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
+              >
+                {loading ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Please wait…</>
+                ) : isRegister ? (
+                  <>Register</>
+                ) : (
+                  <>Login</>
+                )}
+              </button>
+
+              <p className="text-center text-sm text-slate-400 pt-1">
+                {isRegister ? 'Already have an account? ' : "Don't have an account? "}
+                <button
+                  type="button"
+                  onClick={() => switchMode(isRegister ? 'signin' : 'signup')}
+                  className="text-emerald-400 font-bold hover:text-amber-400 transition-colors"
+                >
+                  {isRegister ? 'Login Here' : 'Register Here'}
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
+
+        <p className="text-center text-[10px] text-slate-600 mt-5 font-medium">
+          Secure sign-in · Your data stays private
+        </p>
+      </div>
+
+      {/* Scan & Pay for the selected balance package */}
+      {pendingUser && pendingPackage && (
+        <ScanPayModal
+          open={true}
+          userKey={pendingUser.key}
+          username={pendingUser.username}
+          pkg={pendingPackage}
+          onClose={() => {
+            setPendingUser(null);
+            setPendingPackage(null);
+            setMode('signin');
+            setUsernameInput(pendingUser.username);
+            setNotice('Account created! Sign in — you can add balance any time from the Balance page.');
+          }}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
+    </div>
+  );
+}

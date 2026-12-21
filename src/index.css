@@ -1,0 +1,756 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   GAMELOADER PANEL — dark navy design tokens (blue → violet accent)
+   The whole site is restyled by remapping the Tailwind colour scales once,
+   so every component (bg / text / border / gradient / shadow) follows the new
+   theme automatically. Each ramp keeps its 50 → 950 structure, so contrast
+   ratios and opacity modifiers (/10, /20, …) keep working as before.
+   ========================================================================== */
+
+@theme {
+  /* Neutrals → cold navy graphite (page background & body text) */
+  --color-slate-50: #f2f4f9;
+  --color-slate-100: #e4e8f2;
+  --color-slate-200: #c8cfdd;
+  --color-slate-300: #a3adbf;
+  --color-slate-400: #7d8798;
+  --color-slate-500: #616b7d;
+  --color-slate-600: #495264;
+  --color-slate-700: #333b4b;
+  --color-slate-800: #222a38;
+  --color-slate-900: #151b27;
+  --color-slate-950: #0a0e16;
+
+  /* Primary accent → electric blue (#4F6BFF) */
+  --color-emerald-50: #eef1ff;
+  --color-emerald-100: #dde3ff;
+  --color-emerald-200: #bcc7ff;
+  --color-emerald-300: #94a5ff;
+  --color-emerald-400: #6b82ff;
+  --color-emerald-500: #4f6bff;
+  --color-emerald-600: #3d52f0;
+  --color-emerald-700: #2f3fc9;
+  --color-emerald-800: #28349f;
+  --color-emerald-900: #232f7d;
+  --color-emerald-950: #151d4a;
+
+  /* Warning / highlight → violet (#8B5CF6) */
+  --color-amber-50: #f5f3ff;
+  --color-amber-100: #ece8ff;
+  --color-amber-200: #d8cfff;
+  --color-amber-300: #bdaeff;
+  --color-amber-400: #9e83ff;
+  --color-amber-500: #8b5cf6;
+  --color-amber-600: #7c3aed;
+  --color-amber-700: #6a29d4;
+  --color-amber-800: #5723ad;
+  --color-amber-900: #481f8b;
+  --color-amber-950: #2b1158;
+
+  /* Success / positive stats → bright sky */
+  --color-teal-50: #edf9ff;
+  --color-teal-100: #d6f2ff;
+  --color-teal-200: #b3e7ff;
+  --color-teal-300: #7fd8ff;
+  --color-teal-400: #4cc4ff;
+  --color-teal-500: #22b1f5;
+  --color-teal-600: #1593d8;
+  --color-teal-700: #1375ae;
+  --color-teal-800: #165f8d;
+  --color-teal-900: #174f74;
+  --color-teal-950: #0c334d;
+
+  /* Secondary highlight → light blue */
+  --color-cyan-50: #eef6ff;
+  --color-cyan-100: #d9ebff;
+  --color-cyan-200: #bcdcff;
+  --color-cyan-300: #8fc6ff;
+  --color-cyan-400: #5aa7ff;
+  --color-cyan-500: #3890ff;
+  --color-cyan-600: #2174f0;
+  --color-cyan-700: #1a5bc9;
+  --color-cyan-800: #1c4ba3;
+  --color-cyan-900: #1d417f;
+  --color-cyan-950: #14294f;
+
+  /* Links / telegram actions → vivid blue */
+  --color-sky-50: #eef4ff;
+  --color-sky-100: #dae6ff;
+  --color-sky-200: #bcd3ff;
+  --color-sky-300: #93b6ff;
+  --color-sky-400: #6893ff;
+  --color-sky-500: #4a76ff;
+  --color-sky-600: #2f59f5;
+  --color-sky-700: #2743dd;
+  --color-sky-800: #243ab4;
+  --color-sky-900: #22348d;
+  --color-sky-950: #161f56;
+
+  /* Data / info cards → indigo */
+  --color-blue-50: #eef1ff;
+  --color-blue-100: #dde3ff;
+  --color-blue-200: #c0c9ff;
+  --color-blue-300: #9ba7ff;
+  --color-blue-400: #7683ff;
+  --color-blue-500: #5b67f7;
+  --color-blue-600: #4a4ee9;
+  --color-blue-700: #3d3dc9;
+  --color-blue-800: #3333a2;
+  --color-blue-900: #2d2e7f;
+  --color-blue-950: #1b1c4d;
+
+  /* Secondary workspace accent → soft violet */
+  --color-violet-50: #f5f3ff;
+  --color-violet-100: #ebe6ff;
+  --color-violet-200: #d9d0ff;
+  --color-violet-300: #bcabff;
+  --color-violet-400: #9d7dff;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #6a29d4;
+  --color-violet-800: #5723ad;
+  --color-violet-900: #481f8b;
+  --color-violet-950: #2b1158;
+
+  /* Accent fallbacks → violet (matches the blue → violet CTA gradient) */
+  --color-orange-50: #f5f3ff;
+  --color-orange-100: #ece8ff;
+  --color-orange-200: #d8cfff;
+  --color-orange-300: #bdaeff;
+  --color-orange-400: #9e83ff;
+  --color-orange-500: #8b5cf6;
+  --color-orange-600: #7c3aed;
+  --color-orange-700: #6a29d4;
+  --color-orange-800: #5723ad;
+  --color-orange-900: #481f8b;
+  --color-orange-950: #2b1158;
+
+  /* Destructive / error states → crimson (stays inside the palette) */
+  --color-rose-50: #fff1f3;
+  --color-rose-100: #ffe4e8;
+  --color-rose-200: #fecdd4;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #f87188;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+  --color-rose-800: #9f1239;
+  --color-rose-900: #881337;
+  --color-rose-950: #4c0a1e;
+
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+
+  /* Type: SF Pro on Apple hardware, Inter everywhere else */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", "Menlo", "Consolas",
+    monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #0a0e16;
+    color: #eef1f7;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Apple-style display typography: tight, optical tracking on headings */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(79, 107, 255, 0.38);
+    color: #eef1ff;
+  }
+
+  /* Controls inherit type and pick up a soft, uniform transition */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  button,
+  a {
+    transition-property: background-color, border-color, color, opacity, box-shadow,
+      transform, filter;
+    transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+    transition-duration: 0.2s;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  /* Blue focus ring everywhere (keyboard accessibility) */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #4f6bff;
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  /* Slim navy scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #333b4b transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #333b4b;
+    border-radius: 999px;
+    border: 2px solid #0a0e16;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #616b7d;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Native-feeling form controls for the navy theme */
+  select {
+    color-scheme: dark;
+    accent-color: #4f6bff;
+  }
+
+  select option {
+    background-color: #0a0e16;
+    color: #eef1f7;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #616b7d;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #4f6bff;
+  }
+
+  input[type="range"] {
+    accent-color: #4f6bff;
+  }
+}
+
+/* ============================================================================
+   LIQUID GLASS — translucent frosted-glass design system (black & orange)
+   Adds backdrop-blur glass cards, glowing accents, soft borders and subtle
+   gradients that sit on top of the existing black/orange Tailwind tokens.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   CORE GLASS PANELS — deliberately UNLAYERED: these must beat Tailwind's
+   shadow-*/border-* utilities on elements that combine a glass class with
+   them. The layered translucency + top-edge highlight is the glass signature.
+   ------------------------------------------------------------------------- */
+
+/* Standard glass card */
+.glass {
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.035) 48%, rgba(255, 255, 255, 0.016)),
+    rgba(6, 6, 8, 0.58);
+  backdrop-filter: blur(32px) saturate(185%);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-top-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 56px -20px rgba(0, 0, 0, 0.75);
+}
+
+/* Lighter glass for chips, tabs and secondary panels */
+.glass-light {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
+    rgba(6, 6, 8, 0.5);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Deep glass for modals and overlays */
+.glass-deep {
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.02)),
+    rgba(4, 4, 6, 0.82);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 32px 72px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* Blue-tinted glass accent panel */
+.glass-orange {
+  background:
+    linear-gradient(160deg, rgba(107, 130, 255, 0.12), rgba(79, 107, 255, 0.05) 55%, rgba(139, 92, 246, 0.03)),
+    rgba(8, 11, 20, 0.55);
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(79, 107, 255, 0.28);
+  border-top-color: rgba(148, 165, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(148, 165, 255, 0.22),
+    0 0 44px -14px rgba(79, 107, 255, 0.4),
+    0 24px 56px -22px rgba(0, 0, 0, 0.7);
+}
+
+/* Hero / primary content card — richest panel with an ambient blue halo */
+.glass-panel {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 46%, rgba(79, 107, 255, 0.035)),
+    rgba(9, 13, 22, 0.58);
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 64px -24px rgba(0, 0, 0, 0.8),
+    0 0 70px -34px rgba(79, 107, 255, 0.55);
+}
+
+/* Sticky navigation bar — heavy blur, hairline, orange under-glow.
+   Base darkness is deliberately high (0.82): scrolling content must NOT
+   read through the bar — that looked like content overlapping the navbar. */
+.glass-navbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+    rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(34px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 -1px 0 rgba(79, 107, 255, 0.2),
+    0 1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 44px -26px rgba(0, 0, 0, 0.95);
+}
+
+/* Navbar dropdown panel — near-opaque frosted sheet. It sits inside the
+   .glass-navbar header, and an ancestor backdrop-filter turns the header
+   into a backdrop root, so this panel's own backdrop-blur has nothing to
+   blur; opacity alone must do the job or page text bleeds into the menu. */
+.glass-menu {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012)),
+    rgba(3, 3, 5, 0.965);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 56px -24px rgba(0, 0, 0, 0.95);
+}
+
+/* Site footer — frosted strip with a luminous top edge */
+.glass-footer {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)),
+    rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 -24px 48px -34px rgba(0, 0, 0, 0.95);
+}
+
+@layer components {
+  /* Glass button — frosted secondary style with a lit top edge */
+  .btn-glass {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03)),
+      rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-top-color: rgba(255, 255, 255, 0.32);
+    color: #f5f5f7;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 20px -12px rgba(0, 0, 0, 0.8);
+    transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .btn-glass:hover {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)),
+      rgba(0, 0, 0, 0.7);
+    border-color: rgba(79, 107, 255, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 24px -6px rgba(79, 107, 255, 0.45);
+  }
+  .btn-glass:active {
+    transform: scale(0.97);
+  }
+
+  /* Glass input — recessed frosted well with an orange focus halo */
+  .input-glass {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+      rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    color: #f5f5f7;
+    box-shadow: inset 0 2px 8px -5px rgba(0, 0, 0, 0.9);
+    transition: all 0.2s ease;
+  }
+  .input-glass:focus {
+    border-color: #4f6bff;
+    box-shadow:
+      inset 0 2px 8px -5px rgba(0, 0, 0, 0.9),
+      0 0 0 3px rgba(79, 107, 255, 0.22),
+      0 0 26px -8px rgba(79, 107, 255, 0.55);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
+      rgba(6, 9, 17, 0.6);
+  }
+  .input-glass::placeholder {
+    color: rgba(142, 142, 147, 0.55);
+  }
+
+  /* Glass pill / badge with a lit edge */
+  .badge-glass {
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04)),
+      rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top-color: rgba(255, 255, 255, 0.26);
+    color: #d6d6db;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* Gradient text accent (blue → violet) */
+  .text-glass-gradient {
+    background: linear-gradient(135deg, #6b82ff 0%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Inner glow accent for glass cards */
+  .glass-glow {
+    position: relative;
+    overflow: hidden;
+  }
+  .glass-glow::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 30%, rgba(79, 107, 255, 0.14), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glass-glow > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Page background with ambient blue/violet glow orbs — richer than before so
+     every glass panel has cool colour to refract through its blur. */
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(900px 560px at 12% -14%, rgba(79, 107, 255, 0.20), transparent 48%),
+      radial-gradient(760px 480px at 88% 6%, rgba(139, 92, 246, 0.14), transparent 46%),
+      radial-gradient(700px 520px at 50% 100%, rgba(56, 144, 255, 0.12), transparent 46%),
+      radial-gradient(520px 420px at 78% 55%, rgba(79, 107, 255, 0.07), transparent 52%),
+      radial-gradient(480px 400px at 20% 75%, rgba(139, 92, 246, 0.06), transparent 52%);
+    pointer-events: none;
+  }
+
+  /* Subtle divider */
+  .divider-glass {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(79, 107, 255, 0.3), transparent);
+    border: none;
+    margin: 1.5rem 0;
+  }
+}
+
+/* ============================================================================
+   SITE-WIDE GLASS SURFACES — @layer utilities restyle
+   Every translucent surface token the components already use (bg-white/5,
+   bg-slate-900/80, bg-black/80, border-slate-800, …) is re-mapped to a
+   layered glass gradient with a luminous top edge. Because this block sits
+   AFTER Tailwind's own utilities inside the same layer, it wins for base
+   states while hover:/focus: variants (higher specificity) still work.
+   This is what makes every page — store, auth, FAQ, contact, track order,
+   success, admin — read as one liquid-glass system.
+   ========================================================================== */
+@layer utilities {
+  /* --- Translucent tile / card backgrounds → glass gradients --- */
+  .bg-white\/5 {
+    background-color: rgba(255, 255, 255, 0.028);
+    background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 55%, rgba(255, 255, 255, 0.014));
+  }
+
+  .bg-white\/10 {
+    background-color: rgba(255, 255, 255, 0.055);
+    background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  }
+
+  .bg-black\/40 {
+    background-color: rgba(0, 0, 0, 0.42);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  }
+
+  .bg-black\/55 {
+    background-color: rgba(0, 0, 0, 0.55);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  }
+
+  .bg-black\/80 {
+    background-color: rgba(0, 0, 0, 0.72);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 60%, rgba(255, 255, 255, 0.012));
+  }
+
+  .bg-black\/90 {
+    background-color: rgba(0, 0, 0, 0.82);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.015));
+  }
+
+  .bg-black\/95 {
+    background-color: rgba(0, 0, 0, 0.9);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+  }
+
+  /* --- Opaque admin / content panels → glass panels --- */
+  .bg-slate-900\/60 {
+    background-color: rgba(12, 12, 14, 0.62);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.022));
+  }
+
+  .bg-slate-900\/70 {
+    background-color: rgba(13, 17, 28, 0.68);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 55%, rgba(79, 107, 255, 0.03));
+  }
+
+  .bg-slate-900\/80 {
+    background-color: rgba(16, 21, 33, 0.72);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 55%, rgba(79, 107, 255, 0.03));
+  }
+
+  .bg-slate-900\/90 {
+    background-color: rgba(18, 24, 37, 0.8);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.032) 55%, rgba(79, 107, 255, 0.035));
+  }
+
+  .bg-slate-950\/80 {
+    background-color: rgba(2, 2, 4, 0.82);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  }
+
+  /* Recessed wells (inputs, key displays, inner cards) */
+  .bg-slate-950 {
+    background-color: rgba(0, 0, 0, 0.55);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+    box-shadow: inset 0 2px 10px -6px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .bg-slate-900 {
+    background-color: rgba(0, 0, 0, 0.58);
+    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.024) 55%, rgba(255, 255, 255, 0.012));
+  }
+
+  .bg-slate-800 {
+    background-color: rgba(255, 255, 255, 0.055);
+    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  /* --- Borders → luminous hairlines with a lit top edge --- */
+  .border-white\/10 {
+    border-color: rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .border-white\/20 {
+    border-color: rgba(255, 255, 255, 0.26);
+    border-top-color: rgba(255, 255, 255, 0.34);
+  }
+
+  .border-slate-800 {
+    border-color: rgba(255, 255, 255, 0.10);
+    border-top-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .border-slate-800\/50 {
+    border-color: rgba(255, 255, 255, 0.08);
+    border-top-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .border-slate-800\/80 {
+    border-color: rgba(255, 255, 255, 0.10);
+    border-top-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .border-slate-800\/90 {
+    border-color: rgba(255, 255, 255, 0.11);
+    border-top-color: rgba(255, 255, 255, 0.19);
+  }
+
+  .border-slate-700 {
+    border-color: rgba(255, 255, 255, 0.13);
+    border-top-color: rgba(255, 255, 255, 0.21);
+  }
+
+  .border-slate-700\/50 {
+    border-color: rgba(255, 255, 255, 0.09);
+    border-top-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .border-slate-700\/80 {
+    border-color: rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(255, 255, 255, 0.19);
+  }
+
+  /* --- Solid primary CTAs → liquid-glass buttons: lit top edge, inner
+         depth and an orange ambient drop glow. Applies to every orange
+         button sitewide (purchase, sign in, submit, lookup, tabs, badges). --- */
+  .bg-emerald-500:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.16),
+      0 14px 30px -14px rgba(79, 107, 255, 0.65);
+  }
+
+  .bg-amber-400:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.14),
+      0 12px 26px -14px rgba(139, 92, 246, 0.6);
+  }
+}
+
+/* ============================================================================
+   Auth page motion — premium feel (fade / slide / floating orbs)
+   ========================================================================== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes floatOrb {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -26px, 0) scale(1.06); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s ease-out both;
+}
+
+.animate-slideUp {
+  animation: slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-floatOrb {
+  animation: floatOrb 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp,
+  .animate-floatOrb {
+    animation: none !important;
+  }
+}
+
+/* App shell minimum height: 100vh first so old WebViews still get a value,
+   then 100dvh where supported so the mobile browser chrome never adds dead
+   space beneath the footer. Unlayered, so it wins over Tailwind utilities. */
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
