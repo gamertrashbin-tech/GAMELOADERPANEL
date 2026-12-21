@@ -201,7 +201,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
         
         {/* Header badge — the website logo in a round frame (scanner icon
             only as a fallback when the logo cannot load). */}
-        <div className="mx-auto mb-4 w-16 h-16 rounded-full overflow-hidden bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shadow-[0_0_36px_-8px_rgba(79,107,255,0.7)] shrink-0">
+        <div className="mx-auto mb-4 w-16 h-16 rounded-full overflow-hidden bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shrink-0">
           {phase === 'success' ? (
             <CheckCircle2 className="w-8 h-8 text-emerald-400" />
           ) : failedLogo === logoSrc ? (

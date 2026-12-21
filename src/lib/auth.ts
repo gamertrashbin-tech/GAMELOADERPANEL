@@ -210,6 +210,40 @@ export async function logInUser(username: string, password: string): Promise<Aut
   return { ok: true, user };
 }
 
+/**
+ * Forgot-password reset. Only a username that already exists in `users/` is
+ * accepted — anything else returns a "this username" error, so a typo'd or
+ * invented username can never reset someone else's account.
+ */
+export async function resetPassword(
+  username: string,
+  newPassword: string
+): Promise<AuthResult> {
+  const cleanUsername = normalizeUsername(username);
+  if (!cleanUsername) return { ok: false, error: 'Enter the username you registered with.' };
+  if (newPassword.length < 6) return { ok: false, error: 'New password must be at least 6 characters.' };
+
+  const key = usernameToKey(cleanUsername);
+  const record = await getData<Record<string, any>>(`users/${key}`);
+  if (!record) {
+    return {
+      ok: false,
+      error: 'This username is not registered. Enter the username you used when you created the account.',
+    };
+  }
+  if (record.status === 'blocked') {
+    return { ok: false, error: 'This account has been blocked by the admin.' };
+  }
+
+  // Keep the plain copy in sync too (the admin Users tab displays it).
+  await updateData(`users/${key}`, {
+    password: newPassword,
+    passHash: await hashPassword(cleanUsername, newPassword),
+  });
+  const user = toAppUser(key, { ...record, password: newPassword });
+  return { ok: true, user };
+}
+
 export function logOutUser(): void {
   clearSession();
 }

@@ -222,6 +222,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [balanceEditUser, setBalanceEditUser] = useState<AppUser | null>(null);
   const [balanceEditInput, setBalanceEditInput] = useState('');
   const [balanceEditError, setBalanceEditError] = useState('');
+  // 'set' overwrites the wallet; 'add' credits the amount on top of it.
+  const [balanceEditMode, setBalanceEditMode] = useState<'set' | 'add'>('set');
 
   useEffect(() => {
     if (activeTab !== 'balance' || !isAdminLoggedIn) return;
@@ -314,15 +316,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleSaveUserBalance = async () => {
     if (!balanceEditUser) return;
     const value = Number(balanceEditInput);
-    if (!Number.isFinite(value) || value < 0) {
-      setBalanceEditError('Enter a balance of 0 or more.');
+    if (!Number.isFinite(value) || (balanceEditMode === 'set' ? value < 0 : value <= 0)) {
+      setBalanceEditError(
+        balanceEditMode === 'set'
+          ? 'Enter a balance of 0 or more.'
+          : 'Enter an amount greater than 0 to add.'
+      );
       return;
     }
+    // 'add' credits on top of the CURRENT database balance (not the value
+    // shown when the modal opened), so a concurrent top-up is never lost.
     try {
-      await setUserBalance(balanceEditUser.key, value);
-      setAppUsers((prev) => prev.map((u) => u.key === balanceEditUser.key ? { ...u, balance: Math.round(value) } : u));
+      const current = balanceEditMode === 'add'
+        ? Math.max(0, Math.round(Number((await getData<Record<string, any>>(`users/${balanceEditUser.key}`))?.balance) || 0))
+        : 0;
+      const nextBalance = balanceEditMode === 'add'
+        ? current + Math.round(value)
+        : Math.round(value);
+      await setUserBalance(balanceEditUser.key, nextBalance);
+      setAppUsers((prev) => prev.map((u) => u.key === balanceEditUser.key ? { ...u, balance: nextBalance } : u));
       setBalanceEditUser(null);
       setBalanceEditError('');
+      setBalanceEditMode('set');
     } catch {
       setBalanceEditError('Could not update the balance. Please try again.');
     }
@@ -2330,7 +2345,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <button
-                              onClick={() => { setBalanceEditUser(user); setBalanceEditInput(String(user.balance ?? 0)); setBalanceEditError(''); }}
+                              onClick={() => { setBalanceEditUser(user); setBalanceEditMode('set'); setBalanceEditInput(String(user.balance ?? 0)); setBalanceEditError(''); }}
+                              title="Set or add wallet balance"
                               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-500/15 border border-blue-500/25 text-blue-300 text-xs font-black hover:bg-blue-500/25 transition-all"
                             >
                               <Wallet size={12} /> ₹{user.balance ?? 0}
@@ -3062,14 +3078,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
       )}
 
-      {/* MODAL: User Wallet Balance */}
+      {/* MODAL: User Wallet Balance — set a value or add to the current one */}
       {balanceEditUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl">
           <div className="bg-white/5 border border-white/10 rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white">{balanceEditUser.username}</h3>
-                <p className="text-[11px] text-slate-500">Set this user's wallet balance.</p>
+                <p className="text-[11px] text-slate-500">Set the wallet balance or add to it.</p>
               </div>
               <Wallet className="w-5 h-5 text-blue-400" />
             </div>
@@ -3079,22 +3095,48 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <p className="text-2xl font-black text-white mt-1">₹{balanceEditUser.balance ?? 0}</p>
             </div>
 
+            {/* Set vs Add */}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-white/5 border border-white/10">
+              {(['set', 'add'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => { setBalanceEditMode(m); setBalanceEditError(''); setBalanceEditInput(''); }}
+                  className={`py-2 rounded-lg text-xs font-black transition-all ${
+                    balanceEditMode === m
+                      ? 'bg-gradient-to-r from-blue-500 to-violet-500 text-white shadow-lg shadow-blue-500/25'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {m === 'set' ? 'Set Balance' : 'Add Balance'}
+                </button>
+              ))}
+            </div>
+
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">New Balance (₹)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                {balanceEditMode === 'set' ? 'New Balance (₹)' : 'Amount to Add (₹)'}
+              </label>
               <input
                 type="number"
                 min="0"
                 value={balanceEditInput}
                 onChange={(e) => setBalanceEditInput(e.target.value)}
+                placeholder={balanceEditMode === 'set' ? 'e.g. 500' : 'e.g. 100'}
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-sm rounded-xl p-3 focus:outline-none focus:border-blue-500"
               />
+              {balanceEditMode === 'add' && Number(balanceEditInput) > 0 && (
+                <p className="text-[11px] font-bold text-emerald-400 mt-1.5">
+                  New balance → ₹{(Math.round(Number(balanceEditUser.balance) || 0) + Math.round(Number(balanceEditInput) || 0)).toLocaleString('en-IN')}
+                </p>
+              )}
             </div>
 
             {balanceEditError && <p className="text-[11px] font-bold text-rose-400">{balanceEditError}</p>}
 
             <div className="flex gap-2 pt-1">
               <button
-                onClick={() => { setBalanceEditUser(null); setBalanceEditError(''); }}
+                onClick={() => { setBalanceEditUser(null); setBalanceEditError(''); setBalanceEditMode('set'); }}
                 className="flex-1 py-2.5 rounded-xl bg-white/10 text-slate-300 text-xs font-bold hover:bg-white/20 transition-colors"
               >
                 Cancel
@@ -3103,7 +3145,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 onClick={handleSaveUserBalance}
                 className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-violet-500 text-white text-xs font-bold hover:opacity-90 transition-all"
               >
-                Save Balance
+                {balanceEditMode === 'set' ? 'Save Balance' : 'Add to Wallet'}
               </button>
             </div>
           </div>

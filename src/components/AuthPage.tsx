@@ -13,11 +13,11 @@ import {
   ChevronDown,
   CreditCard,
 } from 'lucide-react';
-import { AppUser, AuthResult, PendingRegistration, logInUser, logOutUser, prepareRegistration } from '../lib/auth';
+import { AppUser, AuthResult, PendingRegistration, logInUser, logOutUser, prepareRegistration, resetPassword } from '../lib/auth';
 import { BalancePackage } from '../types';
 import { ScanPayModal, formatBalanceAmount } from './ScanPayModal';
 
-type AuthMode = 'signin' | 'signup';
+type AuthMode = 'signin' | 'signup' | 'forgot';
 
 interface AuthPageProps {
   websiteLogoUrl?: string;
@@ -49,6 +49,8 @@ export function AuthPage({
   const [mode, setMode] = useState<AuthMode>('signin');
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  // Forgot password only: confirmation of the new password.
+  const [confirmInput, setConfirmInput] = useState('');
   const [packageId, setPackageId] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,6 +72,7 @@ export function AuthPage({
     setError('');
     setNotice('');
     setPasswordInput('');
+    setConfirmInput('');
     setShowPassword(false);
   };
 
@@ -122,6 +125,25 @@ export function AuthPage({
         return;
       }
 
+      // Forgot password — only a username that already exists may be reset.
+      if (mode === 'forgot') {
+        if (passwordInput !== confirmInput) {
+          setError('Passwords do not match. Please retype the new password.');
+          return;
+        }
+        const reset = await resetPassword(usernameInput, passwordInput);
+        if ('error' in reset) {
+          setError(reset.error);
+          return;
+        }
+        setMode('signin');
+        setUsernameInput(reset.user.username);
+        setPasswordInput('');
+        setConfirmInput('');
+        setNotice(`Password updated for ${reset.user.username}. You can sign in now.`);
+        return;
+      }
+
       const result: AuthResult = await logInUser(usernameInput, passwordInput);
       if ('error' in result) {
         setError(result.error);
@@ -163,10 +185,12 @@ export function AuthPage({
     setNotice('');
     setError('');
     setMode('signin');
+    setConfirmInput('');
   };
 
   const showAccountPanel = currentUser !== null;
   const isRegister = mode === 'signup';
+  const isForgot = mode === 'forgot';
 
   const inputClass =
     'w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-all focus:border-emerald-500/70 focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgba(79,107,255,0.16)]';
@@ -209,14 +233,16 @@ export function AuthPage({
               </div>
             </div>
             <h1 className="text-3xl sm:text-[34px] font-black text-white tracking-tight leading-tight">
-              {isRegister ? 'Create Account' : showAccountPanel ? 'Your Account' : 'Welcome Back'}
+              {isForgot ? 'Forgot Password' : isRegister ? 'Create Account' : showAccountPanel ? 'Your Account' : 'Welcome Back'}
             </h1>
             <p className="text-sm text-slate-400 mt-2">
               {showAccountPanel
                 ? 'Manage your wallet and session'
-                : isRegister
-                  ? 'Register your reseller account'
-                  : 'Login to continue to your account'}
+                : isForgot
+                  ? 'Reset the password of your registered account'
+                  : isRegister
+                    ? 'Register your reseller account'
+                    : 'Login to continue to your account'}
             </p>
           </div>
 
@@ -307,7 +333,7 @@ export function AuthPage({
                   type="text"
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
-                  placeholder="Username"
+                  placeholder={isForgot ? 'Registered username' : 'Username'}
                   autoComplete="username"
                   className={inputClass}
                   required
@@ -321,8 +347,8 @@ export function AuthPage({
                   type={showPassword ? 'text' : 'password'}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder={isRegister ? 'Password (min 6 characters)' : 'Password'}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  placeholder={isForgot ? 'New password (min 6 characters)' : isRegister ? 'Password (min 6 characters)' : 'Password'}
+                  autoComplete={isForgot || isRegister ? 'new-password' : 'current-password'}
                   className={`${inputClass} pr-12`}
                   required
                 />
@@ -335,6 +361,22 @@ export function AuthPage({
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+
+              {/* Confirm new password (forgot password only) */}
+              {isForgot && (
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={confirmInput}
+                    onChange={(e) => setConfirmInput(e.target.value)}
+                    placeholder="Confirm new password"
+                    autoComplete="new-password"
+                    className={`${inputClass} pr-12`}
+                    required
+                  />
+                </div>
+              )}
 
               {/* Balance package (register only) — INR only.
                   The icons must be centered on the SELECT itself, so the
@@ -365,7 +407,7 @@ export function AuthPage({
               )}
 
               {/* Remember me / forgot password (sign in only) */}
-              {!isRegister && (
+              {mode === 'signin' && (
                 <div className="flex items-center justify-between pt-0.5">
                   <label className="flex items-center gap-2.5 text-sm text-slate-300 font-medium cursor-pointer select-none">
                     <input type="checkbox" className="w-4.5 h-4.5 rounded border-white/20 bg-white/5" />
@@ -373,7 +415,7 @@ export function AuthPage({
                   </label>
                   <button
                     type="button"
-                    onClick={() => setNotice('Contact the admin to reset your password.')}
+                    onClick={() => switchMode('forgot')}
                     className="text-sm font-bold text-emerald-400 hover:text-amber-400 transition-colors"
                   >
                     Forgot Password
@@ -389,6 +431,8 @@ export function AuthPage({
               >
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Please wait…</>
+                ) : isForgot ? (
+                  <>Reset Password</>
                 ) : isRegister ? (
                   <>Pay &amp; Register</>
                 ) : (
@@ -397,13 +441,13 @@ export function AuthPage({
               </button>
 
               <p className="text-center text-sm text-slate-400 pt-1">
-                {isRegister ? 'Already have an account? ' : "Don't have an account? "}
+                {isForgot ? 'Remember your password? ' : isRegister ? 'Already have an account? ' : "Don't have an account? "}
                 <button
                   type="button"
-                  onClick={() => switchMode(isRegister ? 'signin' : 'signup')}
+                  onClick={() => switchMode(isRegister || isForgot ? 'signin' : 'signup')}
                   className="text-emerald-400 font-bold hover:text-amber-400 transition-colors"
                 >
-                  {isRegister ? 'Login Here' : 'Register Here'}
+                  {isRegister || isForgot ? 'Login Here' : 'Register Here'}
                 </button>
               </p>
             </form>
