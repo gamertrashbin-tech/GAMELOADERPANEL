@@ -19,6 +19,8 @@ interface BalancePageProps {
   currentUser: AppUser;
   balancePackages: BalancePackage[];
   orders: Order[];
+  /** Round logo shown in the Scan & Pay header badge. */
+  websiteLogoUrl?: string;
   /** Called after a successful top-up so the session balance stays fresh. */
   onBalanceChanged: (balance: number) => void;
   onNavigate: (section: string) => void;
@@ -27,7 +29,7 @@ interface BalancePageProps {
 const inr = (value: number) => `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
 const formatDate = (ts?: number) => (ts ? new Date(ts).toLocaleString() : '—');
 
-export function BalancePage({ currentUser, balancePackages, orders, onBalanceChanged, onNavigate }: BalancePageProps) {
+export function BalancePage({ currentUser, balancePackages, orders, websiteLogoUrl, onBalanceChanged, onNavigate }: BalancePageProps) {
   const [topups, setTopups] = useState<BalanceOrder[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [payingPkg, setPayingPkg] = useState<BalancePackage | null>(null);
@@ -282,6 +284,7 @@ export function BalancePage({ currentUser, balancePackages, orders, onBalanceCha
           userKey={currentUser.key}
           username={currentUser.username}
           pkg={payingPkg}
+          websiteLogoUrl={websiteLogoUrl}
           onClose={() => setPayingPkg(null)}
           onSuccess={(result) => {
             setPayingPkg(null);

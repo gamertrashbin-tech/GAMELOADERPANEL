@@ -21,6 +21,8 @@ interface ScanPayModalProps {
    * it to users/ only after the gateway confirms this payment.
    */
   register?: { userKey: string; username: string; password: string; passHash: string };
+  /** Shown round in the header badge instead of the scanner icon. */
+  websiteLogoUrl?: string;
   onClose: () => void;
   onSuccess: (result: { balance: number; creditBalance: number }) => void;
 }
@@ -46,14 +48,17 @@ export const formatBalanceAmount = (value: number): string => {
  * The package price comes from the admin-managed balancePackages node and the
  * server credits the wallet after the gateway confirms the payment.
  */
-export function ScanPayModal({ open, userKey, username, pkg, register, onClose, onSuccess }: ScanPayModalProps) {
+export function ScanPayModal({ open, userKey, username, pkg, register, websiteLogoUrl, onClose, onSuccess }: ScanPayModalProps) {
   const [phase, setPhase] = useState<PayPhase>('starting');
   const [statusText, setStatusText] = useState('Preparing payment…');
   const [errorMessage, setErrorMessage] = useState('');
   const [qrUrl, setQrUrl] = useState('');
-  const [upiId, setUpiId] = useState('');
   const [famOrderId, setFamOrderId] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(Math.round(ORDER_WINDOW_MS / 1000));
+  // Falls back to the scanner icon if the admin's logo URL is broken.
+  const [failedLogo, setFailedLogo] = useState('');
+
+  const logoSrc = (websiteLogoUrl || '/logo.jpg').trim();
 
   const pollRef = useRef<number | null>(null);
   const expiryRef = useRef<number | null>(null);
@@ -75,7 +80,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
     setPhase('starting');
     setErrorMessage('');
     setQrUrl('');
-    setUpiId('');
+    setFailedLogo('');
     setFamOrderId('');
     setStatusText('Preparing payment…');
     setSecondsLeft(Math.round(ORDER_WINDOW_MS / 1000));
@@ -100,7 +105,6 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
         }
         setFamOrderId(payload.famOrderId);
         setQrUrl(payload.qrUrl || '');
-        setUpiId(payload.upiId || '');
         setPhase('waiting');
         setStatusText('Waiting for your UPI payment…');
         poll(payload.famOrderId);
@@ -195,11 +199,22 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
 
         <div className="overflow-y-auto overscroll-contain no-scrollbar">
         
-        {/* Icon circle — matches the reference Scan & Pay screen */}
-        <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shadow-[0_0_36px_-8px_rgba(79,107,255,0.7)]">
-          {phase === 'success'
-            ? <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-            : <QrCode className="w-8 h-8 text-emerald-400" />}
+        {/* Header badge — the website logo in a round frame (scanner icon
+            only as a fallback when the logo cannot load). */}
+        <div className="mx-auto mb-4 w-16 h-16 rounded-full overflow-hidden bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shadow-[0_0_36px_-8px_rgba(79,107,255,0.7)] shrink-0">
+          {phase === 'success' ? (
+            <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+          ) : failedLogo === logoSrc ? (
+            <QrCode className="w-8 h-8 text-emerald-400" />
+          ) : (
+            <img
+              key={logoSrc}
+              src={logoSrc}
+              alt=""
+              onError={() => setFailedLogo(logoSrc)}
+              className="w-full h-full object-cover"
+            />
+          )}
         </div>
 
         <h3 className="text-2xl font-black text-white tracking-tight">
@@ -235,11 +250,11 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
                   <Smartphone className="w-3.5 h-3.5" />
                   <span>Scan with GPay / PhonePe / Paytm</span>
                 </div>
-                {upiId && (
-                  <p className="mt-1.5 text-[11px] text-slate-500">
-                    UPI ID: <span className="font-mono text-slate-300 select-all">{upiId}</span>
-                  </p>
-                )}
+                {/* The UPI ID is never shown — same-phone users screenshot this
+                    page and scan the image from their UPI app's gallery. */}
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Take a screenshot of this page and pay from any UPI app
+                </p>
               </>
             ) : (
               <div className="mx-auto w-36 h-36 sm:w-44 sm:h-44 rounded-2xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2">

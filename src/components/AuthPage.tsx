@@ -423,6 +423,7 @@ export function AuthPage({
           username={pendingRegistration.username}
           pkg={pendingPackage}
           register={pendingRegistration}
+          websiteLogoUrl={websiteLogoUrl}
           onClose={() => {
             const typed = pendingRegistration.username;
             setPendingRegistration(null);
