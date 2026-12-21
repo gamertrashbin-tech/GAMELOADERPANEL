@@ -162,8 +162,16 @@ export function AuthPage({
   const inputClass =
     'w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-all focus:border-emerald-500/70 focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgba(79,107,255,0.16)]';
 
+  // The package <select> shares every input style but owns its text colour
+  // (gray until a package is picked) and its wider right padding for the
+  // chevron — Tailwind resolves duplicate utilities by stylesheet order,
+  // never by the order they appear in the class attribute.
+  const selectClass = `${inputClass
+    .replace('text-white', '')
+    .replace('pr-4', '')} ${packageId ? 'text-white' : 'text-slate-500'}`;
+
   return (
-    <div className="relative min-h-[100dvh] flex items-center justify-center px-4 py-10 overflow-hidden">
+    <div className="relative flex flex-1 items-center justify-center px-4 py-10 overflow-hidden">
       {/* Ambient background orbs */}
       <div className="pointer-events-none absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-emerald-500/15 blur-[110px] animate-floatOrb" />
       <div className="pointer-events-none absolute -bottom-40 -right-28 w-[460px] h-[460px] rounded-full bg-amber-500/12 blur-[120px] animate-floatOrb" style={{ animationDelay: '2.5s' }} />
@@ -319,24 +327,28 @@ export function AuthPage({
                 </button>
               </div>
 
-              {/* Balance package (register only) — INR only */}
+              {/* Balance package (register only) — INR only.
+                  The icons must be centered on the SELECT itself, so the
+                  helper text lives outside the positioning wrapper. */}
               {isRegister && (
-                <div className="relative">
-                  <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
-                  <select
-                    value={packageId}
-                    onChange={(e) => setPackageId(e.target.value)}
-                    className={`${inputClass} appearance-none pr-11 ${packageId ? 'text-white' : 'text-slate-500'}`}
-                    required
-                  >
-                    <option value="">Select balance package</option>
-                    {enabledPackages.map((pkg) => (
-                      <option key={pkg.id} value={pkg.id}>
-                        ₹{Math.round(pkg.inr).toLocaleString('en-IN')} → Get {formatBalanceAmount(pkg.balance)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                <div>
+                  <div className="relative">
+                    <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
+                    <select
+                      value={packageId}
+                      onChange={(e) => setPackageId(e.target.value)}
+                      className={`${selectClass} appearance-none pr-11`}
+                      required
+                    >
+                      <option value="">Select balance package</option>
+                      {enabledPackages.map((pkg) => (
+                        <option key={pkg.id} value={pkg.id}>
+                          ₹{Math.round(pkg.inr).toLocaleString('en-IN')} → Get {formatBalanceAmount(pkg.balance)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                  </div>
                   <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
                     Your account is created only after the payment is verified. Closing the payment screen cancels the signup.
                   </p>

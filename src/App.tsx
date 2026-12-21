@@ -764,7 +764,7 @@ export default function App() {
       />}
 
       {/* Main Dynamic View Content */}
-      <main className="flex-1">
+      <main className="flex-1 flex flex-col">
         {isMaintenanceScreen ? (
           <div className="min-h-screen flex items-center justify-center px-4 py-16">
             <div className="max-w-xl w-full text-center bg-slate-900/80 border border-slate-800 rounded-3xl p-8 sm:p-12 shadow-2xl">
@@ -922,8 +922,9 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer */}
-      {!ADMIN_ONLY_APP && showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="glass-footer py-8 text-center text-xs text-slate-500">
+      {/* Footer — shown on EVERY screen, including the login page, so the
+          bottom of the page never ends in an empty strip. */}
+      {!ADMIN_ONLY_APP && showUserPanel && !isMaintenanceScreen && <footer className="glass-footer py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <img
