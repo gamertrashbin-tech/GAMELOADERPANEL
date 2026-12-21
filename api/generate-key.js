@@ -1,4 +1,4 @@
-import { dbGet, dbPost, dbPut, dbGetWithEtag, sendJson, randomId, sanitizeKey } from '../server/commerce.js';
+import { dbGet, dbPost, dbPut, dbGetWithEtag, sendJson, randomId, sanitizeKey, getMatchingCoupon } from '../server/commerce.js';
 
 // Picks the first free stock key for a product/duration and marks it used.
 // ETag + If-Match guarantees two paid orders never receive the same key.
@@ -114,15 +114,17 @@ export default async function handler(request, response) {
     const userKey = sanitizeKey(body.userKey);
     const productId = String(body.productId || '').trim();
     const durationId = String(body.durationId || '').trim();
+    const couponCode = String(body.couponCode || '').trim();
     const requestId = sanitizeKey(body.requestId) || randomId('req_');
     if (!userKey || !productId || !durationId) {
       return sendJson(response, 400, { error: 'Please select a product and duration.' });
     }
 
-    const [products, durations, prices, userSnapshot] = await Promise.all([
+    const [products, durations, prices, coupons, userSnapshot] = await Promise.all([
       dbGet('products'),
       dbGet('durations'),
       dbGet('prices'),
+      dbGet('coupons'),
       dbGetWithEtag(`users/${userKey}`),
     ]);
 
@@ -141,19 +143,41 @@ export default async function handler(request, response) {
       return sendJson(response, 400, { error: 'No price is set for this duration. Please contact support.' });
     }
 
+    // Optional coupon — validated against stock key scope (product + duration).
+    let discountAmount = 0;
+    let couponRecord = null;
+    if (couponCode) {
+      try {
+        couponRecord = getMatchingCoupon(coupons, couponCode, false, { productId, durationId });
+      } catch (error) {
+        return sendJson(response, 400, { error: error?.message || 'This coupon is not valid.' });
+      }
+      if (couponRecord?.minOrderValue && price < Number(couponRecord.minOrderValue)) {
+        return sendJson(response, 400, { error: `Coupon requires a minimum order of ₹${couponRecord.minOrderValue}.` });
+      }
+      const rawDiscount = couponRecord?.type === 'percentage'
+        ? Math.round((price * Number(couponRecord.value || 0)) / 100)
+        : Number(couponRecord?.value || 0);
+      discountAmount = Math.min(price, Math.max(0, rawDiscount));
+    }
+    const finalAmount = Math.max(0, price - discountAmount);
+    if (finalAmount <= 0) {
+      return sendJson(response, 400, { error: 'The final amount must be greater than ₹0.' });
+    }
+
     // 1) Debit the wallet first (atomic + idempotent), then 2) claim a stock
     // key; a missing key refunds the wallet immediately.
     let newBalance;
     const session = { userKey, productId, durationId };
     try {
-      newBalance = await debitWallet(user, session, requestId, price);
+      newBalance = await debitWallet(user, session, requestId, finalAmount);
     } catch (error) {
       if (error?.code === 'INSUFFICIENT_BALANCE') {
         return sendJson(response, 402, {
-          error: `Insufficient balance. This key costs ₹${price} but your wallet has ₹${error.balance}. Buy balance to continue.`,
+          error: `Insufficient balance. This key costs ₹${finalAmount} but your wallet has ₹${error.balance}. Buy balance to continue.`,
           code: 'INSUFFICIENT_BALANCE',
           balance: error.balance,
-          needed: price,
+          needed: finalAmount,
         });
       }
       if (error?.code === 'DUPLICATE') {
@@ -165,11 +189,27 @@ export default async function handler(request, response) {
     const orderId = `BAL-${Math.floor(100000 + Math.random() * 900000)}`;
     const key = await reserveStockKey(session, orderId);
     if (!key) {
-      await refundWallet(session, requestId, price);
+      await refundWallet(session, requestId, finalAmount);
       return sendJson(response, 409, {
         error: 'This product is out of stock right now — your balance was not charged. Please try again later.',
         code: 'OUT_OF_STOCK',
       });
+    }
+
+    // Coupon usage only counts once a key has actually been delivered.
+    if (couponRecord?.id) {
+      try {
+        const couponPath = `coupons/${couponRecord.id}`;
+        const couponSnapshot = await dbGetWithEtag(couponPath);
+        if (couponSnapshot.value) {
+          await dbPut(couponPath, {
+            ...couponSnapshot.value,
+            usageCount: Number(couponSnapshot.value.usageCount || 0) + 1,
+          }, { 'if-match': couponSnapshot.headers.get('etag') || '*' });
+        }
+      } catch {
+        /* usage counter is bookkeeping — never fail the delivery over it */
+      }
     }
 
     const order = {
@@ -179,15 +219,15 @@ export default async function handler(request, response) {
       durationId,
       durationName: `${duration.name} (${duration.unit})`,
       originalPrice: price,
-      discountAmount: 0,
-      finalAmount: price,
-      couponCode: null,
+      discountAmount,
+      finalAmount,
+      couponCode: couponRecord?.code || null,
       licenseKey: key,
       licenseKeys: [key],
       deliverySource: 'manual-stock',
       source: 'balance',
       userKey,
-      debitAmount: price,
+      debitAmount: finalAmount,
       paymentId: `WALLET-${orderId}`,
       status: 'paid',
       customerEmail: String(user.username || userKey),
@@ -198,7 +238,7 @@ export default async function handler(request, response) {
     await dbPost('payments', {
       orderId,
       paymentId: order.paymentId,
-      amount: price,
+      amount: finalAmount,
       gateway: 'balance',
       status: 'success',
       userKey,

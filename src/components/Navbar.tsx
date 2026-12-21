@@ -57,6 +57,10 @@ interface NavbarProps {
   showFaqItem?: boolean;
   showSupportItem?: boolean;
   showTelegramItem?: boolean;
+  /** Wallet top-up entry (signed-in resellers only). */
+  showBalanceItem?: boolean;
+  /** Generate Key entry (signed-in resellers only). */
+  showGenerateItem?: boolean;
   /** Signed-in wallet balance — shown as a chip in the navbar (null = guest). */
   walletBalance?: number | null;
 }
@@ -69,7 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
   telegramUrl = '',
   telegramSupportUrl = '',
-  websiteName = 'Online Shop Shop',
+  websiteName = 'Game Panel',
   websiteLogoUrl = '/logo.jpg',
   navbarStoreText = 'Store',
   navbarRulesText = 'Follow Rules',
@@ -100,14 +104,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   showFaqItem = true,
   showSupportItem = true,
   showTelegramItem = true,
+  showBalanceItem = true,
+  showGenerateItem = true,
   walletBalance = null
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   // Wallet entries only exist for a signed-in reseller account.
   const showWalletItems = showUserMenu && walletBalance !== null && walletBalance !== undefined;
+  // Each wallet entry can still be switched off individually by the admin.
+  const showBalanceEntry = showWalletItems && showBalanceItem;
+  const showGenerateEntry = showWalletItems && showGenerateItem;
   const hasUserMenuItems = showUserMenu && (
-    showStoreItem || showRulesItem || showTrackItem || showFaqItem || showSupportItem || showTelegramItem || showWalletItems
+    showStoreItem || showRulesItem || showTrackItem || showFaqItem || showSupportItem || showTelegramItem ||
+    showBalanceEntry || showGenerateEntry
   );
   // Auth / account entries are never listed in the menu; the Store itself
   // opens the login gate whenever a signed-out visitor tries to enter.
@@ -145,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden bg-white/5 border border-white/10 group-hover:scale-105 transition-all duration-300 shrink-0 glass-light">
               <img 
                 src={websiteLogoUrl || '/logo.jpg'} 
-                alt="Online Shop Shop Logo" 
+                alt="Game Panel Logo" 
                 className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
               />
             </div>
@@ -224,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>}
 
               {/* Balance — wallet top-up (Scan & Pay) */}
-              {showWalletItems && <>
+              {showBalanceEntry && <>
               <button
                 onClick={() => handleNav('balance')}
                 className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
@@ -244,7 +254,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>}
 
               {/* Generate Key — spend wallet balance on a stock key */}
-              {showWalletItems && <>
+              {showGenerateEntry && <>
               <button
                 onClick={() => handleNav('generate')}
                 className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${

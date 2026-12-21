@@ -169,7 +169,7 @@ export function GenerateKeyPage({
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-8">
-          <p className="text-[11px] font-black uppercase tracking-[0.25em] text-amber-400 mb-2">Stock Delivery</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.25em] text-amber-400 mb-2">Instant Delivery</p>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Generate Key</h1>
           <p className="mt-2 text-sm text-slate-400">Pick a plan — the price is deducted from your balance and a stock key is issued instantly.</p>
         </div>
@@ -239,9 +239,11 @@ export function GenerateKeyPage({
               <p className="text-lg font-black text-white mt-1">{keyPrice > 0 ? inr(keyPrice) : '—'}</p>
             </div>
             <div className="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Stock</p>
-              <p className={`text-lg font-black mt-1 ${stockCount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {durationId ? stockCount : '—'}
+              {/* The exact stock count stays admin-only — users only see
+                  whether this plan can be fulfilled right now. */}
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Availability</p>
+              <p className={`text-base font-black mt-1 ${stockCount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {!durationId ? '—' : stockCount > 0 ? 'In Stock' : 'Sold Out'}
               </p>
             </div>
             <div className="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">

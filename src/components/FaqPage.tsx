@@ -5,7 +5,7 @@ interface FaqPageProps {
   storeName?: string;
 }
 
-export const FaqPage: React.FC<FaqPageProps> = ({ storeName = 'Online Shop Shop' }) => {
+export const FaqPage: React.FC<FaqPageProps> = ({ storeName = 'Game Panel' }) => {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   const faqs = [

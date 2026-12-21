@@ -12,6 +12,7 @@ import {
   Lock, 
   Send, 
   ArrowRight,
+  Wallet,
   Gift,
   Key,
   HelpCircle,
@@ -26,6 +27,7 @@ import {
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, PreBooking } from '../types';
+import { AppUser } from '../lib/auth';
 import { recordTrialActivation } from '../lib/firebase';
 import { StoreSkeleton } from './StoreSkeleton';
 
@@ -58,6 +60,12 @@ interface StoreFrontProps {
   /** Signed-in account username — attached to the order automatically when
    *  present. Checkout itself never asks for an email. */
   customerLabel?: string;
+  /** Signed-in reseller — checkout is paid from their wallet balance. */
+  currentUser?: AppUser | null;
+  /** Reports the fresh wallet balance after a deduction. */
+  onBalanceChanged?: (balance: number) => void;
+  /** Section navigation (Buy Balance CTA from the shortage notice). */
+  onNavigate?: (section: string) => void;
   isLoading?: boolean;
   onOrderSuccess: (order: Order) => void;
 }
@@ -177,7 +185,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   famGatewayApiKey = '',
   telegramUrl,
   apkUrl = '',
-  apkAppName = 'Online Shop Shop',
+  apkAppName = 'Game Panel',
   apkVersion = 'v2.4.0',
   setupChannelUrl = '',
   focusPreBooking = false,
@@ -185,7 +193,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   websiteLogoUrl = '/logo.jpg',
   productLogos = {},
   heroEyebrow = '{heroEyebrow}',
-  heroTitle = 'Online Shop Shop',
+  heroTitle = 'Game Panel',
   heroEyebrowVisible = true,
   heroTitleVisible = true,
   heroSubtitle = '{heroSubtitle}',
@@ -193,6 +201,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
   customerLabel = '',
+  currentUser = null,
+  onBalanceChanged,
+  onNavigate,
   isLoading = false,
   onOrderSuccess
 }) => {
@@ -206,7 +217,13 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   // out as a guest and the server records the order as "Guest Customer".
   const customerEmail = customerLabel.trim();
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [checkoutNotice, setCheckoutNotice] = useState<{ title: string; message: string } | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<{
+    title: string;
+    message: string;
+    /** Optional CTA (e.g. "Buy Balance") shown next to Got it. */
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
   const [isPreBooking, setIsPreBooking] = useState(false);
   const [, setCountdownTick] = useState(0);
   useEffect(() => { const timer = setInterval(() => setCountdownTick(v => v + 1), 60000); return () => clearInterval(timer); }, []);
@@ -356,8 +373,17 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const [showTrialKeyText, setShowTrialKeyText] = useState<boolean>(false);
   const [copiedTrialKey, setCopiedTrialKey] = useState<boolean>(false);
 
-  const showCheckoutNotice = (title: string, message: string) => {
-    setCheckoutNotice({ title, message });
+  const showCheckoutNotice = (
+    title: string,
+    message: string,
+    action?: { label: string; onAction: () => void }
+  ) => {
+    setCheckoutNotice({
+      title,
+      message,
+      actionLabel: action?.label,
+      onAction: action?.onAction,
+    });
   };
 
   // Hide an already-open trial popup immediately when an admin disables the
@@ -711,8 +737,12 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     famPollRef.current = window.setTimeout(poll, 3500);
   };
 
-  // Initiate a secure server-priced UPI order, then have the server
-  // verify its signature before assigning a manually-added key from stock.
+  // One idempotency key per selection: a network retry reuses the same id,
+  // so the server's request marker can never charge the wallet twice.
+  const walletRequestRef = useRef<{ id: string; productId: string; durationId: string } | null>(null);
+
+  // Initiate checkout — wallet balance for signed-in resellers, otherwise a
+  // secure server-priced UPI order verified before a stock key is assigned.
   const handleInitiatePayment = async () => {
     if (!selectedProductId || !selectedDurationId || finalAmount <= 0) return;
 
@@ -721,7 +751,74 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
       return;
     }
 
-    // Single UPI checkout path — used for regular purchases and pre-bookings.
+    // Signed-in resellers pay from their wallet — the key comes straight from
+    // stock and the price is deducted instantly. No payment screen at all.
+    if (currentUser && !isPreBooking) {
+      const walletBalance = Math.round(Number(currentUser.balance) || 0);
+      const goBuyBalance = () => {
+        setCheckoutNotice(null);
+        onNavigate?.('balance');
+      };
+      if (walletBalance < finalAmount) {
+        showCheckoutNotice(
+          'Insufficient balance',
+          `This key costs ₹${finalAmount} but your wallet has ₹${walletBalance}. Add balance first, then generate your key instantly.`,
+          { label: 'Buy Balance', onAction: goBuyBalance }
+        );
+        return;
+      }
+
+      if (
+        !walletRequestRef.current ||
+        walletRequestRef.current.productId !== selectedProductId ||
+        walletRequestRef.current.durationId !== selectedDurationId
+      ) {
+        walletRequestRef.current = {
+          id: `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`,
+          productId: selectedProductId,
+          durationId: selectedDurationId,
+        };
+      }
+
+      setIsProcessing(true);
+      try {
+        const response = await fetch('/api/generate-key', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userKey: currentUser.key,
+            productId: selectedProductId,
+            durationId: selectedDurationId,
+            couponCode: appliedCoupon?.code || '',
+            requestId: walletRequestRef.current.id,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 402 || data?.code === 'INSUFFICIENT_BALANCE') {
+          showCheckoutNotice(
+            'Insufficient balance',
+            data?.error || `This key costs ₹${finalAmount} but your wallet has ₹${walletBalance}. Add balance first, then generate your key instantly.`,
+            { label: 'Buy Balance', onAction: goBuyBalance }
+          );
+          return;
+        }
+        if (!response.ok || !data?.key || !data?.order) {
+          throw new Error(data?.error || 'Could not generate the key. Please try again.');
+        }
+
+        // Success — the request may never be replayed for this selection.
+        walletRequestRef.current = null;
+        onBalanceChanged?.(Number(data.balance) || 0);
+        onOrderSuccess(data.order as Order);
+      } catch (error: any) {
+        showCheckoutNotice('Generation failed', error?.message || 'Could not generate the key. Please try again.');
+      } finally {
+        setIsProcessing(false);
+      }
+      return;
+    }
+
+    // Single UPI checkout path — used for guest purchases and pre-bookings.
     if (!famGatewayEnabled) {
       showCheckoutNotice('Checkout unavailable', 'Online payment is currently unavailable. Please contact the store owner to complete your order.');
       return;
@@ -1014,7 +1111,18 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   </div>
                 </div>
 
-                {/* Purchase Button */}
+                {/* Purchase Button — signed-in resellers spend wallet balance */}
+                {currentUser && !isPreBooking && (
+                  <div className="mb-3 flex items-center justify-between rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                      <Wallet className="w-3.5 h-3.5" /> Wallet Balance
+                    </span>
+                    <span className={`text-sm font-black font-mono ${Number(currentUser.balance || 0) >= finalAmount ? 'text-white' : 'text-rose-400'}`}>
+                      ₹{Math.round(Number(currentUser.balance) || 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleInitiatePayment}
@@ -1024,12 +1132,16 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   {isProcessing ? (
                     <>
                       <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                      <span>Confirming Payment...</span>
+                      <span>{currentUser && !isPreBooking ? 'Generating Key...' : 'Confirming Payment...'}</span>
                     </>
                   ) : (
                     <>
-                      <CreditCard className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                      <span>{isPreBooking ? 'Pay Full Amount & Pre-Book' : 'Complete Purchase'}</span>
+                      {currentUser && !isPreBooking ? (
+                        <Key className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                      ) : (
+                        <CreditCard className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                      )}
+                      <span>{isPreBooking ? 'Pay Full Amount & Pre-Book' : 'Generate Key'}</span>
                       <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                     </>
                   )}
@@ -1037,7 +1149,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
 
                 <p className="mt-3 text-[11px] text-center text-slate-500 flex items-center justify-center gap-1">
                   <Lock className="w-3 h-3 text-slate-400" />
-                  Secure UPI payment — verified before your key is delivered
+                  {currentUser && !isPreBooking
+                    ? 'Balance is deducted instantly — your key is delivered from stock'
+                    : 'Secure UPI payment — verified before your key is delivered'}
                 </p>
               </div>
 
@@ -1362,14 +1476,34 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 </div>
                 <h3 id="checkout-notice-title" className="text-lg font-black text-white">{checkoutNotice.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-400">{checkoutNotice.message}</p>
-                <button
-                  type="button"
-                  onClick={() => setCheckoutNotice(null)}
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-400 active:scale-[0.98]"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  Got it
-                </button>
+                {checkoutNotice.actionLabel && checkoutNotice.onAction ? (
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setCheckoutNotice(null)}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm font-black text-slate-300 transition hover:bg-white/10 active:scale-[0.98]"
+                    >
+                      Not now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={checkoutNotice.onAction}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-400 active:scale-[0.98]"
+                    >
+                      <Wallet className="h-4 w-4" />
+                      {checkoutNotice.actionLabel}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutNotice(null)}
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-400 active:scale-[0.98]"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Got it
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>

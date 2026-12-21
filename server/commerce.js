@@ -70,7 +70,7 @@ function couponMatchesSelection(coupon, scope = {}) {
   if (priceId && priceId !== String(scope.priceId || '')) return false;
   return true;
 }
-function getMatchingCoupon(coupons, code, prebooking = false, scope = {}) {
+export function getMatchingCoupon(coupons, code, prebooking = false, scope = {}) {
   const normalized = String(code || '').trim().toUpperCase(); if (!normalized) return null;
   const sameCode = Object.entries(coupons || {}).map(([id, value]) => ({ id, ...(value || {}) })).filter(value => String(value.code || '').trim().toUpperCase() === normalized);
   const usable = sameCode.filter(value => value.active !== false && couponMatchesSelection(value, scope));

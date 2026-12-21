@@ -14,7 +14,7 @@ interface OrderLookupProps {
 export const OrderLookup: React.FC<OrderLookupProps> = ({ 
   orders,
   apkUrl,
-  apkAppName = 'Online Shop Shop',
+  apkAppName = 'Game Panel',
   apkVersion = 'v2.4.0',
   products = []
 }) => {

@@ -33,7 +33,7 @@ interface SuccessPageProps {
 export const SuccessPage: React.FC<SuccessPageProps> = ({
   order,
   apkUrl,
-  apkAppName = 'Online Shop Shop',
+  apkAppName = 'Game Panel',
   apkVersion = 'v2.4.0',
   apkLinks = [],
   setupChannelUrl = '',

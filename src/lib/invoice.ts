@@ -17,9 +17,9 @@ export function downloadInvoiceTxt(order: Partial<Order> & { productName?: strin
 
   const invoiceContent = `
 ================================================================
-                 ONLINE SHOP - OFFICIAL INVOICE              
+                 GAME PANEL - OFFICIAL INVOICE              
 ================================================================
-Store            : Online Shop Shop
+Store            : Game Panel
 Website          : Store Portal
 Date             : ${dateStr}
 ----------------------------------------------------------------

@@ -12,7 +12,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   telegramUrl,
   telegramSupportUrl = '',
   telegramGroupUrl = '',
-  storeName = 'Online Shop Shop'
+  storeName = 'Game Panel'
 }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

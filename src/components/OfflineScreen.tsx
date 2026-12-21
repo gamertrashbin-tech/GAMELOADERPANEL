@@ -7,7 +7,7 @@ interface OfflineScreenProps {
   storeName?: string;
 }
 
-export const OfflineScreen: React.FC<OfflineScreenProps> = ({ isRetrying, onRetry, storeName = 'Online Shop Shop' }) => (
+export const OfflineScreen: React.FC<OfflineScreenProps> = ({ isRetrying, onRetry, storeName = 'Game Panel' }) => (
   <main className="relative min-h-screen overflow-hidden bg-slate-950 px-5 py-8 text-slate-100">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_8%,rgba(255,107,61,0.18),transparent_31%),radial-gradient(circle_at_14%_76%,rgba(255,149,0,0.14),transparent_34%),linear-gradient(160deg,#000000_0%,#1d1d1f_55%,#000000_100%)]" />
     <div className="pointer-events-none absolute -top-28 -right-24 h-72 w-72 rounded-full bg-rose-500/10 blur-3xl" />

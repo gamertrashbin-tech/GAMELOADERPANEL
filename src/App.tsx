@@ -35,15 +35,16 @@ import { Download, ShieldCheck, Heart } from 'lucide-react';
 const USER_PANEL_SECTIONS = new Set(['home', 'success', 'lookup', 'faq', 'contact', 'balance', 'generate']);
 const ADMIN_PANEL_SECTIONS = new Set(['admin', 'admin-login']);
 const CONNECTION_TIMEOUT_MS = 7000;
-const NATIVE_APP_BRAND_NAME = 'Online Shop';
-const WEBSITE_BRAND_NAME = 'Online Shop';
+const NATIVE_APP_BRAND_NAME = 'Game Panel';
+const WEBSITE_BRAND_NAME = 'Game Panel';
 // Android APK stays an admin-only control panel; the website always opens
 // on the customer Store (Firebase can still hide panels per platform).
 const ADMIN_ONLY_APP = Capacitor.isNativePlatform();
 
 const displayBrandName = (value: string | undefined, fallback = WEBSITE_BRAND_NAME) => {
   const trimmedValue = value?.trim();
-  return !trimmedValue || trimmedValue === 'Online Shop Shop' ? fallback : trimmedValue;
+  // Legacy 'Online Shop Shop' values from the old build are treated as unset.
+  return !trimmedValue || trimmedValue === 'Online Shop Shop' || trimmedValue === 'Online Shop' ? fallback : trimmedValue;
 };
 
 type ConnectionStatus = 'checking' | 'online' | 'offline';
@@ -322,12 +323,12 @@ export default function App() {
     adminUsername: 'admin',
     adminPassword: 'password123',
     apkUrl: '',
-    apkAppName: 'Online Shop Shop',
+    apkAppName: 'Game Panel',
     apkVersion: 'v1.0.0',
     telegramUrl: '',
     setupChannelUrl: '',
     websiteLogoUrl: '/logo.jpg',
-    websiteName: 'Online Shop Shop',
+    websiteName: 'Game Panel',
     freeTrialEnabled: true,
     redeemTrialCodeEnabled: true,
     couponEnabled: true,
@@ -339,6 +340,8 @@ export default function App() {
     webMenuFaqEnabled: true,
     webMenuSupportEnabled: true,
     webMenuTelegramEnabled: true,
+    webMenuBalanceEnabled: true,
+    webMenuGenerateEnabled: true,
     authPageEnabled: true,
     navbarStoreText: 'Store',
     navbarRulesText: 'Follow Rules',
@@ -361,7 +364,7 @@ export default function App() {
     rulesSubtitle: 'Flag Ban Safety Notice',
     rulesDoneText: 'Done & Close',
     heroEyebrow: 'Auto-Delivery License Portal',
-    heroTitle: 'Online Shop Shop',
+    heroTitle: 'Game Panel',
     heroEyebrowVisible: true,
     heroTitleVisible: true,
     heroSubtitle: 'Select your software or gaming pass below. Receive your original license key immediately upon payment.',
@@ -371,7 +374,7 @@ export default function App() {
     maintenanceMessage: 'We are currently updating the website. Please check back soon.',
     maintenanceContactText: 'Contact Support',
     maintenanceContactUrl: '',
-    footerBrandText: 'Online Shop Shop',
+    footerBrandText: 'Game Panel',
     footerYearText: '2026',
     footerCopyrightText: 'All rights reserved.',
     footerStoreText: 'Store',
@@ -516,7 +519,7 @@ export default function App() {
       setSettings(prev => ({
         ...prev,
         apkUrl: apk?.url ?? '',
-        apkAppName: apk?.appName ?? 'Online Shop Shop',
+        apkAppName: apk?.appName ?? 'Game Panel',
         apkVersion: apk?.version ?? 'v1.0.0'
       }));
     });
@@ -567,7 +570,9 @@ export default function App() {
   const showFaqMenuItem = settings.webMenuFaqEnabled !== false;
   const showSupportMenuItem = settings.webMenuSupportEnabled !== false;
   const showTelegramMenuItem = settings.webMenuTelegramEnabled !== false && Boolean(settings.telegramUrl);
-  // The legacy Online Shop display name is upgraded in the UI while custom
+  const showBalanceMenuItem = settings.webMenuBalanceEnabled !== false;
+  const showGenerateMenuItem = settings.webMenuGenerateEnabled !== false;
+  // The legacy display name is upgraded in the UI while custom
   // names saved later in Website Editor remain untouched.
   const websiteBrandName = displayBrandName(settings.websiteName);
   const visibleBrandName = isNativeApp ? NATIVE_APP_BRAND_NAME : websiteBrandName;
@@ -753,6 +758,8 @@ export default function App() {
         showFaqItem={showFaqMenuItem}
         showSupportItem={showSupportMenuItem}
         showTelegramItem={showTelegramMenuItem}
+        showBalanceItem={showBalanceMenuItem}
+        showGenerateItem={showGenerateMenuItem}
         walletBalance={currentUser && showUserPanel ? currentUser.balance : null}
       />}
 
@@ -803,6 +810,9 @@ export default function App() {
             redeemTrialCodeEnabled={settings.redeemTrialCodeEnabled !== false}
             couponEnabled={settings.couponEnabled !== false}
             customerLabel={currentUser?.username ?? ''}
+            currentUser={currentUser}
+            onBalanceChanged={handleBalanceChanged}
+            onNavigate={navigateTo}
             isLoading={isLoading}
             onOrderSuccess={handleOrderSuccess}
           />

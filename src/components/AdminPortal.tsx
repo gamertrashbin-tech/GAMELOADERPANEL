@@ -411,7 +411,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [settingsSavedMsg, setSettingsSavedMsg] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [websiteLogoUrl, setWebsiteLogoUrl] = useState(settings.websiteLogoUrl ?? '/logo.jpg');
-  const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Online Shop Shop');
+  const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Game Panel');
   const [freeTrialEnabled, setFreeTrialEnabled] = useState(settings.freeTrialEnabled !== false);
   const [redeemTrialCodeEnabled, setRedeemTrialCodeEnabled] = useState(settings.redeemTrialCodeEnabled !== false);
   const [websiteSection, setWebsiteSection] = useState<'design' | 'menu' | 'checkout' | 'free-trial' | 'maintenance'>('design');
@@ -425,6 +425,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [webMenuFaqEnabled, setWebMenuFaqEnabled] = useState(settings.webMenuFaqEnabled !== false);
   const [webMenuSupportEnabled, setWebMenuSupportEnabled] = useState(settings.webMenuSupportEnabled !== false);
   const [webMenuTelegramEnabled, setWebMenuTelegramEnabled] = useState(settings.webMenuTelegramEnabled !== false);
+  const [webMenuBalanceEnabled, setWebMenuBalanceEnabled] = useState(settings.webMenuBalanceEnabled !== false);
+  const [webMenuGenerateEnabled, setWebMenuGenerateEnabled] = useState(settings.webMenuGenerateEnabled !== false);
   const [showUserPanelOnWebsite, setShowUserPanelOnWebsite] = useState(settings.showUserPanelOnWebsite === true);
   const [showAdminPanelOnWebsite, setShowAdminPanelOnWebsite] = useState(settings.showAdminPanelOnWebsite !== false);
   const [navbarStoreText, setNavbarStoreText] = useState(settings.navbarStoreText ?? 'Store');
@@ -448,7 +450,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [rulesSubtitle, setRulesSubtitle] = useState(settings.rulesSubtitle ?? 'Flag Ban Safety Notice');
   const [rulesDoneText, setRulesDoneText] = useState(settings.rulesDoneText ?? 'Done & Close');
   const [heroEyebrow, setHeroEyebrow] = useState(settings.heroEyebrow ?? 'Auto-Delivery License Portal');
-  const [heroTitle, setHeroTitle] = useState(settings.heroTitle ?? 'Online Shop Shop');
+  const [heroTitle, setHeroTitle] = useState(settings.heroTitle ?? 'Game Panel');
   const [heroEyebrowVisible, setHeroEyebrowVisible] = useState(settings.heroEyebrowVisible !== false);
   const [heroTitleVisible, setHeroTitleVisible] = useState(settings.heroTitleVisible !== false);
   const [heroSubtitle, setHeroSubtitle] = useState(settings.heroSubtitle ?? 'Select your software or gaming pass below. Receive your original license key immediately upon payment.');
@@ -457,7 +459,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [maintenanceMessage, setMaintenanceMessage] = useState(settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
   const [maintenanceContactText, setMaintenanceContactText] = useState(settings.maintenanceContactText ?? 'Contact Support');
   const [maintenanceContactUrl, setMaintenanceContactUrl] = useState(settings.maintenanceContactUrl ?? '');
-  const [footerBrandText, setFooterBrandText] = useState(settings.footerBrandText ?? 'Online Shop Shop');
+  const [footerBrandText, setFooterBrandText] = useState(settings.footerBrandText ?? 'Game Panel');
   const [footerYearText, setFooterYearText] = useState(settings.footerYearText ?? '2026');
   const [footerCopyrightText, setFooterCopyrightText] = useState(settings.footerCopyrightText ?? 'All rights reserved.');
   const [footerStoreText, setFooterStoreText] = useState(settings.footerStoreText ?? 'Store');
@@ -504,7 +506,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   useEffect(() => {
     if (!settingsReady || websiteHydratedRef.current || !settings) return;
     setWebsiteLogoUrl(settings.websiteLogoUrl ?? '/logo.jpg');
-    setWebsiteName(settings.websiteName ?? 'Online Shop Shop');
+    setWebsiteName(settings.websiteName ?? 'Game Panel');
     setFreeTrialEnabled(settings.freeTrialEnabled !== false);
     setRedeemTrialCodeEnabled(settings.redeemTrialCodeEnabled !== false);
     setCouponEnabled(settings.couponEnabled !== false);
@@ -515,6 +517,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setWebMenuFaqEnabled(settings.webMenuFaqEnabled !== false);
     setWebMenuSupportEnabled(settings.webMenuSupportEnabled !== false);
     setWebMenuTelegramEnabled(settings.webMenuTelegramEnabled !== false);
+    setWebMenuBalanceEnabled(settings.webMenuBalanceEnabled !== false);
+    setWebMenuGenerateEnabled(settings.webMenuGenerateEnabled !== false);
     setShowUserPanelOnWebsite(settings.showUserPanelOnWebsite === true);
     setShowAdminPanelOnWebsite(settings.showAdminPanelOnWebsite !== false);
     setNavbarStoreText(settings.navbarStoreText ?? 'Store');
@@ -538,7 +542,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setRulesSubtitle(settings.rulesSubtitle ?? 'Flag Ban Safety Notice');
     setRulesDoneText(settings.rulesDoneText ?? 'Done & Close');
     setHeroEyebrow(settings.heroEyebrow ?? 'Auto-Delivery License Portal');
-    setHeroTitle(settings.heroTitle ?? 'Online Shop Shop');
+    setHeroTitle(settings.heroTitle ?? 'Game Panel');
     setHeroEyebrowVisible(settings.heroEyebrowVisible !== false);
     setHeroTitleVisible(settings.heroTitleVisible !== false);
     setHeroSubtitle(settings.heroSubtitle ?? 'Select your software or gaming pass below. Receive your original license key immediately upon payment.');
@@ -547,7 +551,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setMaintenanceMessage(settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
     setMaintenanceContactText(settings.maintenanceContactText ?? 'Contact Support');
     setMaintenanceContactUrl(settings.maintenanceContactUrl ?? '');
-    setFooterBrandText(settings.footerBrandText ?? 'Online Shop Shop');
+    setFooterBrandText(settings.footerBrandText ?? 'Game Panel');
     setFooterYearText(settings.footerYearText ?? '2026');
     setFooterCopyrightText(settings.footerCopyrightText ?? 'All rights reserved.');
     setFooterStoreText(settings.footerStoreText ?? 'Store');
@@ -1087,6 +1091,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     webMenuFaqEnabled,
     webMenuSupportEnabled,
     webMenuTelegramEnabled,
+    webMenuBalanceEnabled,
+    webMenuGenerateEnabled,
     navbarStoreText: navbarStoreText.trim(),
     navbarRulesText: navbarRulesText.trim(),
     navbarTrackText: navbarTrackText.trim(),
@@ -1144,7 +1150,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     settingsReady, websiteLogoUrl, websiteName, freeTrialEnabled, redeemTrialCodeEnabled,
     couponEnabled, authPageEnabled, showUserPanelOnWebsite, showAdminPanelOnWebsite,
     webMenuStoreEnabled, webMenuRulesEnabled, webMenuTrackEnabled, webMenuFaqEnabled,
-    webMenuSupportEnabled, webMenuTelegramEnabled,
+    webMenuSupportEnabled, webMenuTelegramEnabled, webMenuBalanceEnabled, webMenuGenerateEnabled,
     navbarStoreText, navbarRulesText, navbarTrackText, navbarFaqText, navbarSupportText,
     navbarTelegramText, navbarAdminText, navbarMenuText, navbarCloseText, navbarTagline,
     navbarStoreDescription, navbarRulesDescription, navbarTrackDescription, navbarFaqDescription,
@@ -1164,7 +1170,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     return (
       <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md glass-deep border border-white/10 rounded-3xl p-8 shadow-2xl shadow-black/80 glass-glow text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-5">Online Shop</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-5">Game Panel</p>
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/15">
             <ShieldCheck className="w-8 h-8" />
           </div>
@@ -2553,7 +2559,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
                 <h4 className="text-sm font-bold text-white">Website Menu Items</h4>
-                <p className="mt-1 text-xs text-slate-400">Switch each entry of the public website Menu on or off. Changes save automatically — no Save button needed.</p>
+                <p className="mt-1 text-xs text-slate-400">Switch each entry of the public website Menu on or off. Balance and Generate Key only appear for signed-in resellers. Changes save automatically — no Save button needed.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button type="button" onClick={() => setWebMenuStoreEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuStoreEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Store</span><span className="text-[10px] font-black">{webMenuStoreEnabled ? 'ON' : 'OFF'}</span></button>
@@ -2562,6 +2568,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <button type="button" onClick={() => setWebMenuFaqEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuFaqEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">FAQ</span><span className="text-[10px] font-black">{webMenuFaqEnabled ? 'ON' : 'OFF'}</span></button>
                 <button type="button" onClick={() => setWebMenuSupportEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuSupportEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Support</span><span className="text-[10px] font-black">{webMenuSupportEnabled ? 'ON' : 'OFF'}</span></button>
                 <button type="button" onClick={() => setWebMenuTelegramEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuTelegramEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Telegram Support</span><span className="text-[10px] font-black">{webMenuTelegramEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuBalanceEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuBalanceEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Balance (Wallet)</span><span className="text-[10px] font-black">{webMenuBalanceEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuGenerateEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuGenerateEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Generate Key</span><span className="text-[10px] font-black">{webMenuGenerateEnabled ? 'ON' : 'OFF'}</span></button>
               </div>
               <p className="text-[11px] text-slate-500">Logout stays visible always so signed-in users can always end their session (returns to the Auth page when it is enabled, or to the Store when it is disabled).</p>
             </div>
@@ -2642,7 +2650,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <h4 className="text-sm font-bold text-white">Homepage Hero Content</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button type="button" onClick={() => setHeroEyebrowVisible(visible => !visible)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${heroEyebrowVisible ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Auto-Delivery License Portal</span><span className="text-[10px] font-black">{heroEyebrowVisible ? 'ON' : 'OFF'}</span></button>
-              <button type="button" onClick={() => setHeroTitleVisible(visible => !visible)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${heroTitleVisible ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Online Shop Heading</span><span className="text-[10px] font-black">{heroTitleVisible ? 'ON' : 'OFF'}</span></button>
+              <button type="button" onClick={() => setHeroTitleVisible(visible => !visible)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${heroTitleVisible ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Game Panel Heading</span><span className="text-[10px] font-black">{heroTitleVisible ? 'ON' : 'OFF'}</span></button>
             </div>
             <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Eyebrow</label><input value={heroEyebrow} onChange={e=>setHeroEyebrow(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
             <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Main Heading</label><input value={heroTitle} onChange={e=>setHeroTitle(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
@@ -2814,7 +2822,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 type="text"
                 value={productNameInput}
                 onChange={(e) => setProductNameInput(e.target.value)}
-                placeholder="e.g. Online Shop Premium"
+                placeholder="e.g. Game Panel Premium"
                 className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
               />
             </div>

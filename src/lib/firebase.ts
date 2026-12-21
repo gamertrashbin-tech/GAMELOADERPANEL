@@ -313,7 +313,7 @@ export async function seedInitialDataIfEmpty() {
 
     // 1. Add Default Products
     const prod1Id = await pushData('products', {
-      name: 'Online Shop Premium',
+      name: 'Game Panel Premium',
       enabled: true,
       category: 'Gaming ESP',
       icon: 'Shield',
@@ -322,7 +322,7 @@ export async function seedInitialDataIfEmpty() {
     });
 
     const prod2Id = await pushData('products', {
-      name: 'Online Shop Pro Access',
+      name: 'Game Panel Pro Access',
       enabled: true,
       category: 'Gaming ESP',
       icon: 'Zap',
@@ -431,7 +431,7 @@ export async function seedInitialDataIfEmpty() {
     await setData('settings/admin', { username: 'admin', password: 'password123' });
     await setData('settings/apk', { 
       url: '',
-      appName: 'Online Shop Shop',
+      appName: 'Game Panel',
       version: 'v1.0.0'
     });
 
