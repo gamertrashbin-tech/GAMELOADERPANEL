@@ -60,8 +60,22 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
     [orders, currentUser.key]
   );
 
-  const spent = myOrders.reduce((sum, order) => sum + Number(order.debitAmount || order.finalAmount || 0), 0);
-  const added = topups.filter((row) => row.status === 'credited').reduce((sum, row) => sum + Number(row.balance || 0), 0);
+  // Stats are scoped to THIS account's lifetime: deleted-and-re-registered
+  // accounts leave their old top-ups/orders behind, and those must not be
+  // counted against the wallet that is on screen right now. A top-up's
+  // `createdAt` is when the payment session opened — often BEFORE the account
+  // existed — so the credit time (creditedAt) is what decides ownership.
+  const since = Number(currentUser.createdAt) || 0;
+  const spent = myOrders
+    .filter((order) => (Number(order.createdAt) || 0) >= since)
+    .reduce((sum, order) => sum + Number(order.debitAmount || order.finalAmount || 0), 0);
+  const added = topups
+    .filter((row) => {
+      if (row.status !== 'credited') return false;
+      const creditedAt = Math.max(Number(row.creditedAt) || 0, Number(row.createdAt) || 0);
+      return creditedAt >= since;
+    })
+    .reduce((sum, row) => sum + Number(row.balance || 0), 0);
 
   // Keep the pre-selected package valid when the admin edits the list.
   useEffect(() => {
@@ -97,7 +111,7 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
         <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-500/15 via-white/[0.03] to-amber-500/10 p-6 sm:p-7 glass-glow shadow-2xl shadow-black/40">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_30px_-8px_rgba(79,107,255,0.8)]">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
                 <Wallet className="w-7 h-7 text-emerald-400" />
               </div>
               <div>
