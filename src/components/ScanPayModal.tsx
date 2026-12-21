@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Clock,
   Loader2,
+  ArrowRight,
 } from 'lucide-react';
 import { BalancePackage } from '../types';
 
@@ -226,12 +227,19 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
             : 'Pay the exact amount, then this screen confirms automatically'}
         </p>
 
-        {/* Order summary */}
-        <div className="mt-5 rounded-2xl bg-blue-500/10 border border-blue-500/25 px-4 py-3.5 text-left">
-          <p className="text-sm font-bold text-white">
-            Balance Package · {formatBalanceAmount(pkg.balance)} balance
+        {/* Order summary — "pay → get" so the deal reads at a glance */}
+        <div className="mt-5 rounded-2xl border border-white/10 bg-gradient-to-r from-blue-500/25 via-violet-500/20 to-emerald-500/20 px-4 py-4 text-center">
+          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">
+            Balance Package
           </p>
-          <p className="mt-1 text-lg font-black text-emerald-400">{inr(pkg.inr)}</p>
+          <div className="mt-2.5 flex items-center justify-center gap-3">
+            <span className="text-[26px] font-black text-white leading-none">{inr(pkg.inr)}</span>
+            <ArrowRight className="w-5 h-5 text-emerald-400 shrink-0" strokeWidth={3} />
+            <span className="text-[26px] font-black text-emerald-400 leading-none">
+              {formatBalanceAmount(pkg.balance)}
+            </span>
+          </div>
+          <p className="mt-2.5 text-[11px] text-slate-400">balance credited to your wallet</p>
         </div>
 
         {/* QR */}
