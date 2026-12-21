@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Lock,
   User,
@@ -72,6 +72,15 @@ export function AuthPage({
     setPasswordInput('');
     setShowPassword(false);
   };
+
+  // Notices (registration cancelled, welcome back…) clear themselves after
+  // 10 seconds so a message never stays stuck on the screen. Errors stay
+  // until the user acts on them.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 10000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const enabledPackages = balancePackages.filter((pkg) => pkg.enabled !== false && Number(pkg.inr) > 0);
 

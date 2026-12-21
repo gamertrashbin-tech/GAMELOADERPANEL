@@ -181,16 +181,20 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-2xl animate-fadeIn">
-      <div className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#111624] shadow-2xl shadow-black/70 p-6 sm:p-7 text-center glass-deep">
+      {/* The card is capped at the viewport height and scrolls internally, so a
+          short screen can never clip the top or bottom of the payment panel. */}
+      <div className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#111624] shadow-2xl shadow-black/70 p-6 sm:p-7 text-center glass-deep flex flex-col max-h-[calc(100dvh-2rem)]">
         <button
           onClick={onClose}
           disabled={phase === 'success'}
-          className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-40"
+          className="absolute top-4 right-4 z-10 p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-40"
           aria-label="Close payment"
         >
           <X className="w-4 h-4" />
         </button>
 
+        <div className="overflow-y-auto overscroll-contain">
+        
         {/* Icon circle — matches the reference Scan & Pay screen */}
         <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shadow-[0_0_36px_-8px_rgba(79,107,255,0.7)]">
           {phase === 'success'
@@ -224,7 +228,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
                   <img
                     src={`/api/qr-image?url=${encodeURIComponent(qrUrl)}`}
                     alt="UPI Payment QR"
-                    className="w-44 h-44 object-contain"
+                    className="w-36 h-36 sm:w-44 sm:h-44 object-contain"
                   />
                 </div>
                 <div className="mt-3 flex items-center justify-center gap-2 text-emerald-400 text-xs font-bold">
@@ -238,7 +242,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
                 )}
               </>
             ) : (
-              <div className="mx-auto w-44 h-44 rounded-2xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2">
+              <div className="mx-auto w-36 h-36 sm:w-44 sm:h-44 rounded-2xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2">
                 <Loader2 className="w-6 h-6 text-emerald-400 animate-spin" />
                 <p className="text-[11px] text-slate-500">Preparing QR…</p>
               </div>
@@ -295,6 +299,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, onClose, 
         <p className="mt-3 text-[10px] text-slate-600 leading-relaxed">
           Do not close this screen until payment completes — your balance is added automatically once verified.
         </p>
+        </div>
       </div>
     </div>
   );
