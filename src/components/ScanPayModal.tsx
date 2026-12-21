@@ -272,7 +272,9 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
             <p className="text-sm font-bold text-white">
               +{formatBalanceAmount(pkg.balance)} balance added
             </p>
-            <p className="text-[11px] text-slate-400">Taking you to your account…</p>
+            <p className="text-[11px] text-slate-400">
+              {register ? 'Now login with your username and password' : 'Taking you to your account…'}
+            </p>
           </div>
         )}
 

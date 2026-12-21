@@ -20,13 +20,19 @@ async function verifyFamPayment(famOrderId, apiKey) {
   return { paid: FAM_SUCCESS_STATUSES.includes(status), data, fam, status };
 }
 
+// Idempotency marker for this credit, stored as a direct child of the user
+// node. It MUST be a single valid RTDB key: Firebase rejects any key that
+// contains . $ # [ ] / with HTTP 400, so a nested path like
+// `balanceCredits/<orderId>` would make every wallet credit fail.
+const creditMarkerKey = (famOrderId) => `credit_${sanitizeKey(famOrderId)}`;
+
 // Credits the wallet in ONE atomic write to the user node: the new balance
 // plus a per-order marker live in the same update, so a retry can never pay
 // twice. If-Match makes the read-modify-write safe against concurrent
 // logins / balance edits.
 async function creditWallet(session, paymentId) {
   const userPath = `users/${session.userKey}`;
-  const markerKey = `balanceCredits/${sanitizeKey(session.famOrderId)}`;
+  const markerKey = creditMarkerKey(session.famOrderId);
   const amount = Math.round(Number(session.balance) || 0);
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -156,7 +162,13 @@ export default async function handler(request, response) {
         await dbPatch(`balanceOrders/${sessionKey}`, { status: 'needs_review', reviewReason: 'Account was deleted before the credit landed', reviewUpdatedAt: Date.now() });
         return sendJson(response, 409, { error: 'This account no longer exists. Please contact support with your payment ID.' });
       }
-      await dbPatch(`balanceOrders/${sessionKey}`, { status: 'needs_review', reviewReason: 'Wallet credit could not be applied', reviewUpdatedAt: Date.now() });
+      // Keep the underlying Firebase rejection for debugging — the customer
+      // never sees it, but the admin can read it in the Balance tab.
+      const detail = [error?.code, error?.detail, error?.message]
+        .filter(Boolean)
+        .map((part) => (typeof part === 'object' ? JSON.stringify(part) : String(part)))
+        .join(' · ');
+      await dbPatch(`balanceOrders/${sessionKey}`, { status: 'needs_review', reviewReason: `Wallet credit could not be applied${detail ? ` (${detail})` : ''}`, reviewUpdatedAt: Date.now() });
       return sendJson(response, 409, { error: 'Your payment was received but the balance could not be added. Please contact support with your payment ID — do not pay again.' });
     }
 

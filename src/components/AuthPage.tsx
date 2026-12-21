@@ -160,23 +160,21 @@ export function AuthPage({
     }
   };
 
-  // The server created the account together with the credited balance, so we
-  // can sign straight in with the same credentials.
-  const handlePaymentSuccess = async (result: { balance: number; creditBalance: number }) => {
+  // The server created the account together with the credited balance, so the
+  // user is returned to Sign In with the username filled in and told the
+  // money landed — they type their password and they are in.
+  const handlePaymentSuccess = () => {
     if (!pendingRegistration) return;
-    const { username, password } = pendingRegistration;
+    const { username } = pendingRegistration;
     setPendingRegistration(null);
     setPendingPackage(null);
-    try {
-      const signedIn = await logInUser(username, password);
-      if ('error' in signedIn) throw new Error(signedIn.error);
-      onUserLogin(signedIn.user);
-    } catch {
-      setMode('signin');
-      setUsernameInput(username);
-      setPasswordInput('');
-      setNotice('Payment received and your account is created. Sign in with your username and password.');
-    }
+    setMode('signin');
+    setUsernameInput(username);
+    setPasswordInput('');
+    setConfirmInput('');
+    setShowPassword(false);
+    setError('');
+    setNotice(`Payment received and balance added to ${username}. You can now login with your password.`);
   };
 
   const handleSignOut = () => {
