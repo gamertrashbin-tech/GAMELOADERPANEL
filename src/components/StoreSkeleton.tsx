@@ -3,111 +3,95 @@ import { Zap, ShoppingBag, ShieldCheck } from 'lucide-react';
 
 export const StoreSkeleton: React.FC = () => {
   return (
-    <div className="relative py-8 sm:py-12 overflow-hidden animate-fade-in">
-      {/* Background Glow Orbs */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute top-2/3 right-10 w-96 h-96 bg-teal-500/5 rounded-full blur-[100px] pointer-events-none" />
+    <div className="relative py-8 sm:py-14 animate-fade-in">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-
-        {/* Hero Tagline Skeleton */}
-        <div className="text-center mb-8 sm:mb-10 flex flex-col items-center">
-          <div className="h-6 w-48 rounded-full bg-slate-900 border border-slate-800 animate-pulse mb-3.5 flex items-center justify-center gap-2 px-3">
-            <div className="w-3.5 h-3.5 rounded-full bg-emerald-500/30 animate-ping" />
-            <div className="w-24 h-2.5 rounded bg-slate-800" />
+        {/* Bento header skeleton — hero tile + status tile */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-px bg-white/[0.07] border border-white/[0.08] rounded-2xl overflow-hidden mb-6">
+          <div className="md:col-span-8 bg-[#0b101c] px-6 sm:px-10 py-8 sm:py-11 flex flex-col justify-center">
+            <div className="h-6 w-48 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse mb-6" />
+            <div className="h-10 sm:h-14 w-3/4 max-w-lg rounded-lg bg-white/[0.05] animate-pulse mb-4" />
+            <div className="h-4 w-5/6 max-w-md rounded bg-white/[0.03] animate-pulse" />
           </div>
-
-          <div className="h-9 sm:h-12 w-3/4 max-w-lg rounded-2xl bg-slate-900 border border-slate-800/80 animate-pulse mb-3" />
-          <div className="h-4 w-5/6 max-w-md rounded-lg bg-slate-900/60 animate-pulse" />
+          <div className="md:col-span-4 bg-[#0b101c] px-6 sm:px-7 py-7 space-y-4">
+            <div className="h-3 w-24 rounded bg-white/[0.05] animate-pulse" />
+            <div className="h-9 w-40 rounded bg-white/[0.07] animate-pulse" />
+            <div className="pt-4 border-t border-white/[0.06] space-y-2.5">
+              <div className="h-3 w-32 rounded bg-white/[0.04] animate-pulse" />
+              <div className="h-3 w-36 rounded bg-white/[0.04] animate-pulse" />
+            </div>
+          </div>
         </div>
 
-        {/* Store Purchase Card Skeleton */}
-        <div className="glass-panel rounded-3xl p-5 sm:p-8 space-y-8">
-          
-          {/* STEP 1: Select Product Skeleton */}
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-extrabold text-xs">
-                1
+        {/* Store Purchase Card skeleton — flat panel with mono step tiles */}
+        <div className="border border-white/[0.08] rounded-2xl bg-[#0b101c] overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-12">
+            <div className="md:col-span-7 px-6 sm:px-8 py-7 md:border-r border-white/[0.08] space-y-7">
+
+              {/* STEP 1: Select Product */}
+              <div className="flex items-start gap-4">
+                <span className="mt-0.5 shrink-0 w-9 h-9 rounded-lg border border-white/10 bg-white/[0.03] flex items-center justify-center font-mono text-[13px] font-bold text-emerald-400 animate-pulse">01</span>
+                <div className="flex-1 space-y-3">
+                  <div className="h-3 w-32 rounded bg-slate-800 animate-pulse" />
+                  <div className="h-11 rounded-xl bg-white/[0.02] border border-white/10 animate-pulse" />
+                </div>
               </div>
-              <div className="h-4 w-32 rounded bg-slate-800 animate-pulse" />
+
+              {/* STEP 2: Select Duration */}
+              <div className="flex items-start gap-4">
+                <span className="mt-0.5 shrink-0 w-9 h-9 rounded-lg border border-white/10 bg-white/[0.03] flex items-center justify-center font-mono text-[13px] font-bold text-emerald-400 animate-pulse">02</span>
+                <div className="flex-1 space-y-3">
+                  <div className="h-3 w-40 rounded bg-slate-800 animate-pulse" />
+                  <div className="h-11 rounded-xl bg-white/[0.02] border border-white/10 animate-pulse" />
+                </div>
+              </div>
+
+              {/* STEP 3: Coupon */}
+              <div className="flex items-start gap-4">
+                <span className="mt-0.5 shrink-0 w-9 h-9 rounded-lg border border-white/10 bg-white/[0.03] flex items-center justify-center font-mono text-[13px] font-bold text-emerald-400 animate-pulse">03</span>
+                <div className="flex-1 space-y-3">
+                  <div className="h-3 w-36 rounded bg-slate-800 animate-pulse" />
+                  <div className="h-11 rounded-xl bg-white/[0.02] border border-white/10 animate-pulse" />
+                </div>
+              </div>
+
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex items-start gap-3.5 animate-pulse"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-slate-800/80 shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3.5 w-3/4 rounded bg-slate-800" />
-                    <div className="h-2.5 w-full rounded bg-slate-900" />
-                    <div className="h-4 w-16 rounded-full bg-slate-800/60" />
+            {/* Summary column skeleton */}
+            <div className="md:col-span-5 bg-[#080c15] px-6 sm:px-8 py-7 flex flex-col">
+              <div className="h-3 w-32 rounded bg-white/[0.05] animate-pulse mb-5" />
+              <div className="space-y-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex items-center justify-between">
+                    <div className="h-3 w-20 rounded bg-white/[0.04] animate-pulse" />
+                    <div className="h-3 w-24 rounded bg-white/[0.06] animate-pulse" />
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* STEP 2: Select Duration Skeleton */}
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-6 h-6 rounded-full bg-teal-500/20 flex items-center justify-center text-teal-400 font-extrabold text-xs">
-                2
+                ))}
               </div>
-              <div className="h-4 w-40 rounded bg-slate-800 animate-pulse" />
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex flex-col items-center justify-center space-y-2 animate-pulse"
-                >
-                  <div className="h-3.5 w-16 rounded bg-slate-800" />
-                  <div className="h-4 w-20 rounded bg-slate-800/60" />
+              <div className="mt-auto pt-5 border-t border-white/[0.08]">
+                <div className="flex items-end justify-between">
+                  <div className="h-3 w-24 rounded bg-white/[0.05] animate-pulse" />
+                  <div className="h-11 w-36 rounded bg-white/[0.07] animate-pulse" />
                 </div>
-              ))}
+                <div className="mt-4 h-12 w-full rounded-xl bg-emerald-500/20 border border-emerald-500/20 animate-pulse" />
+              </div>
             </div>
           </div>
+        </div>
 
-          {/* STEP 3: Coupon Code Skeleton */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div>
-              <div className="h-3 w-28 rounded bg-slate-800 animate-pulse mb-2" />
-              <div className="h-11 rounded-xl bg-slate-950 border border-slate-800 animate-pulse" />
+        {/* Info strip skeleton */}
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-px bg-white/[0.07] border border-white/[0.08] rounded-2xl overflow-hidden">
+          {[Zap, ShieldCheck, ShoppingBag].map((Icon, i) => (
+            <div key={i} className="bg-[#0b101c] px-5 py-5 flex items-start gap-3.5 animate-pulse">
+              <div className="w-9 h-9 shrink-0 rounded-lg border border-white/10 bg-white/[0.03] text-emerald-400/40 flex items-center justify-center">
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-28 rounded bg-white/[0.06]" />
+                <div className="h-2.5 w-full max-w-[180px] rounded bg-white/[0.04]" />
+              </div>
             </div>
-          </div>
-
-          {/* Price Summary Card Skeleton */}
-          <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800/90 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="h-4 w-24 rounded bg-slate-800 animate-pulse" />
-              <div className="h-7 w-28 rounded bg-slate-800 animate-pulse" />
-            </div>
-
-            <div className="h-12 w-full rounded-2xl bg-emerald-500/10 border border-emerald-500/20 animate-pulse flex items-center justify-center">
-              <div className="h-4 w-36 rounded bg-emerald-500/30" />
-            </div>
-          </div>
-
-          {/* Security & Guarantee Footer */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-center text-xs">
-            <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/50 flex items-center justify-center gap-2">
-              <Zap className="w-4 h-4 text-emerald-400 opacity-50" />
-              <div className="h-3 w-24 rounded bg-slate-800 animate-pulse" />
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/50 flex items-center justify-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-teal-400 opacity-50" />
-              <div className="h-3 w-24 rounded bg-slate-800 animate-pulse" />
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/50 flex items-center justify-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-cyan-400 opacity-50" />
-              <div className="h-3 w-24 rounded bg-slate-800 animate-pulse" />
-            </div>
-          </div>
-
+          ))}
         </div>
       </div>
     </div>
