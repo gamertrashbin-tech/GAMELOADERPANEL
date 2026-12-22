@@ -210,30 +210,30 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
           )}
         </div>
 
-        {/* ── History — gap-px hairline bento: Top-ups + Keys Generated ── */}
-        <div className="mt-8 grid lg:grid-cols-2 gap-px bg-white/[0.07] border border-white/[0.08] rounded-2xl overflow-hidden">
+        {/* ── History — two independent flat cards (clear gap, never merged) ── */}
+        <div className="mt-8 grid lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Top-ups */}
-          <div className="bg-[#0b101c] flex flex-col">
-            <div className="px-6 sm:px-8 py-5 border-b border-white/[0.06] flex items-center gap-2.5">
-              <TrendingDown className="w-4 h-4 text-emerald-400 rotate-180" />
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Balance Top-ups</h3>
-              <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-600 font-mono tabular-nums">{topups.length} records</span>
+          <div className="min-w-0 border border-white/[0.08] rounded-2xl overflow-hidden bg-[#0b101c] flex flex-col">
+            <div className="px-5 sm:px-6 py-4 border-b border-white/[0.06] flex items-center gap-2.5">
+              <TrendingDown className="w-4 h-4 text-emerald-400 rotate-180 shrink-0" />
+              <h3 className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Balance Top-ups</h3>
+              <span className="ml-auto shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono tabular-nums whitespace-nowrap">{topups.length} records</span>
             </div>
             <div className="max-h-72 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
               {topups.length === 0 ? (
                 <p className="p-6 text-center text-xs text-slate-500 font-semibold">No top-ups yet.</p>
               ) : topups.map((row) => (
-                <div key={row.id} className="flex items-center gap-3 px-6 sm:px-8 py-3.5">
+                <div key={row.id} className="flex items-center gap-3 px-5 sm:px-6 py-3.5">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                     row.status === 'credited' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
                   }`}>
                     {row.status === 'credited' ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-white truncate">+{formatBalanceAmount(row.balance)} balance</p>
-                    <p className="text-[10px] text-slate-500 font-mono truncate">{inr(row.inr)} · {formatDate(row.createdAt)}</p>
+                    <p className="text-[10px] text-slate-400 font-mono truncate">{inr(row.inr)} · {formatDate(row.createdAt)}</p>
                   </div>
-                  <span className={`ml-auto text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-md border shrink-0 ${
+                  <span className={`ml-auto shrink-0 text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-md border whitespace-nowrap ${
                     row.status === 'credited'
                       ? 'text-emerald-300 border-emerald-500/25 bg-emerald-500/10'
                       : row.status === 'needs_review' || row.status === 'failed'
@@ -248,26 +248,26 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
           </div>
 
           {/* Keys bought with balance */}
-          <div className="bg-[#0b101c] flex flex-col">
-            <div className="px-6 sm:px-8 py-5 border-b border-white/[0.06] flex items-center gap-2.5">
-              <KeyRound className="w-4 h-4 text-amber-400" />
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Keys Generated</h3>
-              <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-600 font-mono tabular-nums">{myOrders.length} keys</span>
+          <div className="min-w-0 border border-white/[0.08] rounded-2xl overflow-hidden bg-[#0b101c] flex flex-col">
+            <div className="px-5 sm:px-6 py-4 border-b border-white/[0.06] flex items-center gap-2.5">
+              <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+              <h3 className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Keys Generated</h3>
+              <span className="ml-auto shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono tabular-nums whitespace-nowrap">{myOrders.length} keys</span>
             </div>
             <div className="max-h-72 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
               {myOrders.length === 0 ? (
                 <p className="p-6 text-center text-xs text-slate-500 font-semibold">No keys generated yet.</p>
               ) : myOrders.map((order) => (
-                <div key={order.id || order.orderId} className="flex items-center gap-3 px-6 sm:px-8 py-3.5">
+                <div key={order.id || order.orderId} className="flex items-center gap-3 px-5 sm:px-6 py-3.5">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
                     <KeyRound className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-white truncate">{order.productName} · {order.durationName}</p>
-                    <p className="text-[10px] text-slate-500 font-mono truncate">{order.licenseKey}</p>
-                    <p className="text-[10px] text-slate-600 font-mono truncate" title="Order ID — use it in Track Order">{order.orderId}</p>
+                    <p className="text-[10px] text-slate-400 font-mono truncate">{order.licenseKey}</p>
+                    <p className="text-[10px] text-slate-500 font-mono truncate" title="Order ID — use it in Track Order">{order.orderId}</p>
                   </div>
-                  <span className="ml-auto text-xs font-black font-mono tabular-nums text-amber-300 shrink-0">−{formatBalanceAmount(Number(order.debitAmount || order.finalAmount))}</span>
+                  <span className="ml-auto shrink-0 text-xs font-black font-mono tabular-nums text-amber-300 whitespace-nowrap">−{formatBalanceAmount(Number(order.debitAmount || order.finalAmount))}</span>
                 </div>
               ))}
             </div>
