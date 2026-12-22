@@ -94,74 +94,69 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
   };
 
   return (
-    <div className="relative py-8 sm:py-12 overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-500/8 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-2/3 right-0 w-[500px] h-[500px] bg-amber-500/8 rounded-full blur-[120px] pointer-events-none" />
+    <div className="relative py-8 sm:py-14">
+      <h1 className="sr-only">Balance</h1>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
 
-      <div className="relative max-w-4xl mx-auto px-4 sm:px-6">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <p className="text-[11px] font-black uppercase tracking-[0.25em] text-emerald-400 mb-2">Wallet</p>
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Balance</h1>
-          <p className="mt-2 text-sm text-slate-400">Top up your wallet, then generate keys instantly.</p>
-        </div>
-
-        {/* Wallet card */}
-        <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-500/15 via-white/[0.03] to-amber-500/10 p-6 sm:p-7 glass-glow shadow-2xl shadow-black/40">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-                <Wallet className="w-7 h-7 text-emerald-400" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Available Balance</p>
-                <p className="text-4xl sm:text-5xl font-black text-white leading-none mt-1">
+        {/* ── Bento header — wallet tile + lifetime stats tile ── */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-px bg-white/[0.07] border border-white/[0.08] rounded-2xl overflow-hidden">
+          {/* Wallet tile */}
+          <div className="md:col-span-7 bg-[#0b101c] px-6 sm:px-8 py-7 flex flex-col justify-between gap-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Available Balance</p>
+                <p className="mt-3 text-4xl sm:text-5xl font-mono font-semibold text-white tabular-nums tracking-tight leading-none">
                   {formatBalanceAmount(currentUser.balance)}
                 </p>
               </div>
+              <button
+                onClick={handleRefresh}
+                className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+                title="Refresh balance"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+              </button>
             </div>
-            <button
-              onClick={handleRefresh}
-              className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/10 transition-all"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
-            </button>
+            <div className="flex items-center gap-2.5 border-t border-white/[0.06] pt-4 text-[11px] text-slate-400 leading-relaxed">
+              <Wallet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Balance is deducted instantly when you generate a key in the Store.</span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 mt-6">
-            <div className="rounded-2xl bg-black/30 border border-white/10 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Added</p>
-              <p className="text-lg font-black text-emerald-400 mt-1">{formatBalanceAmount(added)}</p>
+          {/* Stats tile */}
+          <div className="md:col-span-5 bg-[#0b101c] px-6 sm:px-8 py-7 flex flex-col justify-center">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Total Added</p>
+              <p className="text-2xl font-mono font-semibold text-emerald-400 tabular-nums">{formatBalanceAmount(added)}</p>
             </div>
-            <div className="rounded-2xl bg-black/30 border border-white/10 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Spent</p>
-              <p className="text-lg font-black text-amber-400 mt-1">{formatBalanceAmount(spent)}</p>
+            <div className="flex items-center justify-between gap-4 pt-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Total Spent</p>
+              <p className="text-2xl font-mono font-semibold text-amber-400 tabular-nums">{formatBalanceAmount(spent)}</p>
             </div>
           </div>
         </div>
 
-        {/* Buy balance — INR only */}
-        <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 backdrop-blur-xl">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-white">Buy Balance</h2>
-              <p className="text-xs text-slate-400">Pay by UPI — balance is added automatically.</p>
+        {/* ── Buy balance — INR only, flat bento panel ── */}
+        <div className="mt-8 border border-white/[0.08] rounded-2xl overflow-hidden bg-[#0b101c]">
+          {/* Hairline header */}
+          <div className="flex items-center gap-3 px-6 sm:px-8 py-5 border-b border-white/[0.06]">
+            <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Buy Balance</p>
+              <p className="text-xs text-slate-400 mt-1">Pay by UPI — balance is added automatically.</p>
             </div>
           </div>
 
           {enabledPackages.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center">
-              <AlertTriangle className="w-6 h-6 mx-auto text-amber-400 mb-2" />
+            <div className="m-6 border border-dashed border-white/10 rounded-xl p-6 text-center">
+              <AlertTriangle className="w-5 h-5 mx-auto text-amber-400 mb-2" />
               <p className="text-sm font-bold text-slate-300">No balance packages available</p>
               <p className="text-xs text-slate-500 mt-1">The admin has not published a package yet — contact support.</p>
             </div>
           ) : (
             <>
-              {/* Package list — radio rows (reference UI) */}
-              <div className="rounded-2xl border border-white/10 overflow-hidden divide-y divide-white/10">
+              {/* Package list — flat radio rows with mono numerals */}
+              <div className="divide-y divide-white/[0.06]">
                 {enabledPackages.map((pkg) => {
                   const active = pkg.id === selectedPackageId;
                   return (
@@ -169,21 +164,23 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                       key={pkg.id}
                       type="button"
                       onClick={() => setSelectedPackageId(pkg.id)}
-                      className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-4 text-left transition-all ${
-                        active ? 'bg-emerald-500/12' : 'bg-black/20 hover:bg-black/35'
+                      className={`w-full flex items-center justify-between gap-3 px-6 sm:px-8 py-4 text-left transition-colors ${
+                        active ? 'bg-emerald-500/[0.07]' : 'hover:bg-white/[0.03]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          active ? 'border-emerald-400' : 'border-slate-500'
+                        <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                          active ? 'border-emerald-400' : 'border-slate-600'
                         }`}>
-                          {active && <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />}
+                          {active && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
                         </span>
-                        <span className={`text-base sm:text-lg font-black truncate ${active ? 'text-white' : 'text-slate-300'}`}>
-                          {inr(pkg.inr)} → Get {formatBalanceAmount(pkg.balance)}
+                        <span className={`text-base sm:text-lg font-mono font-semibold tabular-nums truncate ${
+                          active ? 'text-white' : 'text-slate-400'
+                        }`}>
+                          {inr(pkg.inr)} <span className="text-slate-600">→</span> Get {formatBalanceAmount(pkg.balance)}
                         </span>
                       </div>
-                      <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border shrink-0 ${
+                      <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md border shrink-0 ${
                         active ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : 'text-slate-500 border-white/10'
                       }`}>
                         {active ? 'Selected' : 'Select'}
@@ -193,37 +190,40 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => selectedPackage && setPayingPkg(selectedPackage)}
-                disabled={!selectedPackage}
-                className="mt-4 w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white font-black text-[15px] shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                <CreditCard className="w-4 h-4" />
-                Scan & Pay {selectedPackage ? inr(selectedPackage.inr) : ''}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <p className="mt-3 text-[11px] text-center text-slate-500">
-                UPI · GPay / PhonePe / Paytm — balance is credited the moment payment is verified.
-              </p>
+              {/* Flat action row */}
+              <div className="px-6 sm:px-8 py-5 border-t border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => selectedPackage && setPayingPkg(selectedPackage)}
+                  disabled={!selectedPackage}
+                  className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  Scan & Pay {selectedPackage ? inr(selectedPackage.inr) : ''}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <p className="mt-3 text-[11px] text-center text-slate-500">
+                  UPI · GPay / PhonePe / Paytm — balance is credited the moment payment is verified.
+                </p>
+              </div>
             </>
           )}
         </div>
 
-        {/* History */}
-        <div className="mt-8 grid lg:grid-cols-2 gap-6">
+        {/* ── History — gap-px hairline bento: Top-ups + Keys Generated ── */}
+        <div className="mt-8 grid lg:grid-cols-2 gap-px bg-white/[0.07] border border-white/[0.08] rounded-2xl overflow-hidden">
           {/* Top-ups */}
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] overflow-hidden backdrop-blur-xl">
-            <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2.5">
+          <div className="bg-[#0b101c] flex flex-col">
+            <div className="px-6 sm:px-8 py-5 border-b border-white/[0.06] flex items-center gap-2.5">
               <TrendingDown className="w-4 h-4 text-emerald-400 rotate-180" />
-              <h3 className="text-sm font-extrabold text-white">Balance Top-ups</h3>
-              <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-500">{topups.length} records</span>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Balance Top-ups</h3>
+              <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-600 font-mono tabular-nums">{topups.length} records</span>
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
+            <div className="max-h-72 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
               {topups.length === 0 ? (
                 <p className="p-6 text-center text-xs text-slate-500 font-semibold">No top-ups yet.</p>
               ) : topups.map((row) => (
-                <div key={row.id} className="flex items-center gap-3 px-5 py-3.5">
+                <div key={row.id} className="flex items-center gap-3 px-6 sm:px-8 py-3.5">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                     row.status === 'credited' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
                   }`}>
@@ -231,7 +231,7 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">+{formatBalanceAmount(row.balance)} balance</p>
-                    <p className="text-[10px] text-slate-500 truncate">{inr(row.inr)} · {formatDate(row.createdAt)}</p>
+                    <p className="text-[10px] text-slate-500 font-mono truncate">{inr(row.inr)} · {formatDate(row.createdAt)}</p>
                   </div>
                   <span className={`ml-auto text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-md border shrink-0 ${
                     row.status === 'credited'
@@ -248,16 +248,17 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
           </div>
 
           {/* Keys bought with balance */}
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] overflow-hidden backdrop-blur-xl">
-            <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2.5">
+          <div className="bg-[#0b101c] flex flex-col">
+            <div className="px-6 sm:px-8 py-5 border-b border-white/[0.06] flex items-center gap-2.5">
               <KeyRound className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-extrabold text-white">Keys Generated</h3>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Keys Generated</h3>
+              <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-600 font-mono tabular-nums">{myOrders.length} keys</span>
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
+            <div className="max-h-72 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
               {myOrders.length === 0 ? (
                 <p className="p-6 text-center text-xs text-slate-500 font-semibold">No keys generated yet.</p>
               ) : myOrders.map((order) => (
-                <div key={order.id || order.orderId} className="flex items-center gap-3 px-5 py-3.5">
+                <div key={order.id || order.orderId} className="flex items-center gap-3 px-6 sm:px-8 py-3.5">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
                     <KeyRound className="w-4 h-4" />
                   </div>
@@ -266,7 +267,7 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                     <p className="text-[10px] text-slate-500 font-mono truncate">{order.licenseKey}</p>
                     <p className="text-[10px] text-slate-600 font-mono truncate" title="Order ID — use it in Track Order">{order.orderId}</p>
                   </div>
-                  <span className="ml-auto text-xs font-black text-amber-300 shrink-0">−{formatBalanceAmount(Number(order.debitAmount || order.finalAmount))}</span>
+                  <span className="ml-auto text-xs font-black font-mono tabular-nums text-amber-300 shrink-0">−{formatBalanceAmount(Number(order.debitAmount || order.finalAmount))}</span>
                 </div>
               ))}
             </div>

@@ -185,14 +185,14 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-2xl animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 animate-fadeIn">
       {/* The card is capped at the viewport height and scrolls internally, so a
           short screen can never clip the top or bottom of the payment panel. */}
-      <div className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#111624] shadow-2xl shadow-black/70 p-6 sm:p-7 text-center glass-deep flex flex-col max-h-[calc(100dvh-2rem)]">
+      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0b101c] shadow-2xl shadow-black/70 p-6 sm:p-7 text-center flex flex-col max-h-[calc(100dvh-2rem)]">
         <button
           onClick={onClose}
           disabled={phase === 'success'}
-          className="absolute top-4 right-4 z-10 p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-40"
+          className="absolute top-4 right-4 z-10 p-2 rounded-lg bg-white/[0.04] border border-white/10 text-slate-400 hover:text-white transition-colors disabled:opacity-40"
           aria-label="Close payment"
         >
           <X className="w-4 h-4" />
@@ -201,8 +201,8 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
         <div className="overflow-y-auto overscroll-contain no-scrollbar">
         
         {/* Header badge — the website logo in a round frame (scanner icon
-            only as a fallback when the logo cannot load). */}
-        <div className="mx-auto mb-4 w-16 h-16 rounded-full overflow-hidden bg-blue-500/15 border border-blue-500/30 flex items-center justify-center shrink-0">
+            only as a fallback when the logo cannot load). Flat, no glow. */}
+        <div className="mx-auto mb-4 w-16 h-16 rounded-full overflow-hidden bg-[#080c15] border border-white/10 flex items-center justify-center shrink-0">
           {phase === 'success' ? (
             <CheckCircle2 className="w-8 h-8 text-emerald-400" />
           ) : failedLogo === logoSrc ? (
@@ -218,7 +218,10 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
           )}
         </div>
 
-        <h3 className="text-2xl font-black text-white tracking-tight">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+          {phase === 'success' ? 'Payment Confirmed' : 'UPI Payment'}
+        </p>
+        <h3 className="mt-1.5 text-2xl font-black text-white tracking-tight">
           {phase === 'success' ? 'Balance Added!' : 'Scan & Pay'}
         </h3>
         <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">
@@ -227,15 +230,15 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
             : 'Pay the exact amount, then this screen confirms automatically'}
         </p>
 
-        {/* Order summary — "pay → get" so the deal reads at a glance */}
-        <div className="mt-5 rounded-2xl border border-white/10 bg-gradient-to-r from-blue-500/25 via-violet-500/20 to-emerald-500/20 px-4 py-4 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">
+        {/* Order summary — flat bordered block, centered, mono numerals */}
+        <div className="mt-5 rounded-xl border border-white/[0.08] bg-[#080c15] px-4 py-4 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             Balance Package
           </p>
           <div className="mt-2.5 flex items-center justify-center gap-3">
-            <span className="text-[26px] font-black text-white leading-none">{inr(pkg.inr)}</span>
+            <span className="text-[26px] font-mono font-semibold text-white tabular-nums leading-none">{inr(pkg.inr)}</span>
             <ArrowRight className="w-5 h-5 text-emerald-400 shrink-0" strokeWidth={3} />
-            <span className="text-[26px] font-black text-emerald-400 leading-none">
+            <span className="text-[26px] font-mono font-semibold text-emerald-400 tabular-nums leading-none">
               {formatBalanceAmount(pkg.balance)}
             </span>
           </div>
@@ -247,7 +250,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
           <div className="mt-4">
             {qrUrl ? (
               <>
-                <div className="mx-auto w-fit p-3 rounded-2xl bg-white shadow-2xl shadow-blue-500/10">
+                <div className="mx-auto w-fit p-3 rounded-xl bg-white border border-white/10">
                   <img
                     src={`/api/qr-image?url=${encodeURIComponent(qrUrl)}`}
                     alt="UPI Payment QR"
@@ -316,7 +319,7 @@ export function ScanPayModal({ open, userKey, username, pkg, register, websiteLo
         <button
           onClick={onClose}
           disabled={phase === 'success'}
-          className="mt-4 w-full py-3 rounded-2xl btn-glass text-slate-300 hover:text-white text-xs font-bold disabled:opacity-50"
+          className="mt-4 w-full py-3 rounded-xl bg-white/[0.04] border border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.08] text-xs font-bold transition-colors disabled:opacity-50"
         >
           {phase === 'success' ? 'Please wait…' : 'Close'}
         </button>
