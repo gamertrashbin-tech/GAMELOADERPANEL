@@ -901,7 +901,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 <p className="mt-3 text-4xl sm:text-5xl font-mono font-semibold text-white tabular-nums tracking-tight">
                   <span className="text-xl text-slate-500 mr-1">₹</span>{Math.round(Number(currentUser.balance) || 0).toLocaleString('en-IN')}
                 </p>
-                <p className="mt-1.5 text-xs text-slate-500">@{currentUser.username}</p>
               </div>
             ) : (
               <div>
@@ -1066,7 +1065,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                         placeholder="ENTER COUPON CODE"
                         value={couponCodeInput}
                         onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                        className="w-full bg-white/[0.02] border border-white/10 focus:border-emerald-500 text-white font-mono text-sm uppercase rounded-xl px-4 py-3 focus:outline-none transition-colors"
+                        className="w-full bg-white/[0.02] border border-white/10 focus:border-emerald-500 text-white font-mono text-sm uppercase rounded-xl pl-4 pr-11 py-3 focus:outline-none transition-colors"
                       />
                       <Tag className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
@@ -1153,8 +1152,8 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                       </p>
                     )}
                   </div>
-                  <p className="text-5xl sm:text-6xl font-mono font-semibold text-white tabular-nums tracking-tight leading-none">
-                    <span className="text-xl text-slate-500 mr-1">₹</span>{finalAmount}
+                  <p className="text-3xl sm:text-4xl font-mono font-semibold text-white tabular-nums tracking-tight leading-none">
+                    <span className="text-lg text-slate-500 mr-1">₹</span>{finalAmount}
                   </p>
                 </div>
 
