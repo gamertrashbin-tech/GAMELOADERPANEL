@@ -1152,8 +1152,8 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                       </p>
                     )}
                   </div>
-                  <p className="text-3xl sm:text-4xl font-mono font-semibold text-white tabular-nums tracking-tight leading-none">
-                    <span className="text-lg text-slate-500 mr-1">₹</span>{finalAmount}
+                  <p className="text-sm font-black font-mono text-white tabular-nums">
+                    ₹{finalAmount}
                   </p>
                 </div>
 
