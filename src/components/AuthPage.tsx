@@ -77,7 +77,7 @@ export function AuthPage({
     setShowPassword(false);
   };
 
-  // Notices (registration cancelled, welcome back…) clear themselves after
+  // Notices (payment received, welcome back…) clear themselves after
   // 10 seconds so a message never stays stuck on the screen. Errors stay
   // until the user acts on them.
   useEffect(() => {
@@ -424,7 +424,7 @@ export function AuthPage({
                     <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                   </div>
                   <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                    Your account is created only after the payment is verified. Closing the payment screen cancels the signup.
+                    Your account is created only after the payment is verified.
                   </p>
                 </div>
               )}
@@ -502,7 +502,8 @@ export function AuthPage({
             setMode('signin');
             setUsernameInput(typed);
             setPasswordInput('');
-            setNotice('Registration cancelled — no account was created. If you already completed a payment, please contact support.');
+            // Quiet return to Sign In — no cancellation banner.
+            setNotice('');
           }}
           onSuccess={handlePaymentSuccess}
         />
