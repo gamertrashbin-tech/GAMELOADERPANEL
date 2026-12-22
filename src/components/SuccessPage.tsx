@@ -14,7 +14,7 @@ import {
   ExternalLink,
   Zap
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { celebrate, clearCelebration } from '../lib/celebrate';
 import { motion, AnimatePresence } from 'motion/react';
 import { Order, ApkDownloadLink } from '../types';
 import { downloadInvoiceTxt } from '../lib/invoice';
@@ -66,42 +66,20 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     };
   }, []);
 
-  // Fire celebratory confetti cannons on mount!
+  // Fire celebratory confetti cannons on mount! Colored by the shared site
+  // palette (blue → violet) and guaranteed to tear down: the cleanup both
+  // cancels pending bursts and resets the canvas so a paused animation
+  // (backgrounded tab) can never leave particles frozen on the next screen.
   useEffect(() => {
-    try {
+    celebrate(
       // Main Center Cannon
-      confetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.55 },
-        colors: ['#ff9500', '#ffb13a', '#ff9e52', '#ffa800', '#ff6b3d']
-      });
-
+      { delay: 0, options: { particleCount: 80, spread: 80, origin: { y: 0.55 } } },
       // Delayed side burst left
-      setTimeout(() => {
-        confetti({
-          particleCount: 50,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors: ['#ff9500', '#ffab4d', '#ffa800']
-        });
-      }, 250);
-
+      { delay: 250, options: { particleCount: 50, angle: 60, spread: 55, origin: { x: 0 } } },
       // Delayed side burst right
-      setTimeout(() => {
-        confetti({
-          particleCount: 50,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors: ['#ff9e52', '#ffd79a', '#ff9500']
-        });
-      }, 400);
-
-    } catch (e) {
-      console.warn('Confetti effect optional error:', e);
-    }
+      { delay: 400, options: { particleCount: 50, angle: 120, spread: 55, origin: { x: 1 } } }
+    );
+    return clearCelebration;
   }, []);
 
   const handleCopyKey = () => {

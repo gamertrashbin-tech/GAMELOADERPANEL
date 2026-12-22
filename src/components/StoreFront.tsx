@@ -24,7 +24,7 @@ import {
   Smartphone,
   X
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { celebrate, clearCelebration } from '../lib/celebrate';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, PreBooking } from '../types';
 import { AppUser } from '../lib/auth';
@@ -270,8 +270,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     setIsProcessing(false);
     setQrSentState('idle');
   };
-  // Clean up any pending poll when the storefront unmounts.
-  useEffect(() => () => stopFamPolling(), []);
+  // Clean up any pending poll when the storefront unmounts, and make sure a
+  // celebration never follows the user to the next screen.
+  useEffect(() => () => { stopFamPolling(); clearCelebration(); }, []);
 
   // Telegram Mini App WebViews block custom upi:// navigations ("Oops, failed to load").
   // Open our own HTTPS UPI launcher in the external browser via Telegram.WebApp.openLink.
@@ -697,17 +698,8 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     });
     setShowTrialKeyText(false);
 
-    // Fire celebratory confetti cannons
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.55 },
-        colors: ['#4f6bff', '#6b82ff', '#8b5cf6', '#9e83ff', '#3890ff']
-      });
-    } catch (err) {
-      console.warn('Confetti effect optional error:', err);
-    }
+    // Fire celebratory confetti cannons (site palette, always torn down)
+    celebrate({ options: { particleCount: 80, spread: 80, origin: { y: 0.55 } } });
   };
 
   // UPI orders are verified server-side by polling the Vercel API, which
@@ -724,7 +716,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           setFamCheckout(null);
           setFamStatusText('');
           setIsProcessing(false);
-          try { confetti({ particleCount: 80, spread: 80, origin: { y: 0.55 }, colors: ['#4f6bff', '#6b82ff', '#8b5cf6', '#9e83ff', '#3890ff'] }); } catch { /* Success stands without animation. */ }
+          celebrate({ options: { particleCount: 80, spread: 80, origin: { y: 0.55 } } });
           advanceCheckoutOrderId();
           onOrderSuccess(payload.order as Order);
           return;
