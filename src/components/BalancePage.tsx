@@ -118,7 +118,6 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                 <p className="text-4xl sm:text-5xl font-black text-white leading-none mt-1">
                   {formatBalanceAmount(currentUser.balance)}
                 </p>
-                <p className="text-xs text-slate-400 mt-1.5">@{currentUser.username}</p>
               </div>
             </div>
             <button
@@ -265,6 +264,7 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">{order.productName} · {order.durationName}</p>
                     <p className="text-[10px] text-slate-500 font-mono truncate">{order.licenseKey}</p>
+                    <p className="text-[10px] text-slate-600 font-mono truncate" title="Order ID — use it in Track Order">{order.orderId}</p>
                   </div>
                   <span className="ml-auto text-xs font-black text-amber-300 shrink-0">−{formatBalanceAmount(Number(order.debitAmount || order.finalAmount))}</span>
                 </div>

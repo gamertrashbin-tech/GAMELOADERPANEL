@@ -186,7 +186,13 @@ export default async function handler(request, response) {
       throw error;
     }
 
-    const orderId = `BAL-${Math.floor(100000 + Math.random() * 900000)}`;
+    // The storefront draws an Order ID and shows it in the store summary
+    // before checkout; a valid client reference becomes the real order id so
+    // Track Order resolves the same value the customer noted down.
+    const requestedOrderId = String(body.orderId || '').trim().toUpperCase();
+    const orderId = /^[A-Z0-9][A-Z0-9-]{3,22}$/.test(requestedOrderId)
+      ? requestedOrderId
+      : `BAL-${Math.floor(100000 + Math.random() * 900000)}`;
     const key = await reserveStockKey(session, orderId);
     if (!key) {
       await refundWallet(session, requestId, finalAmount);

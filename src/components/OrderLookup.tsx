@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Key, FileText, ShieldAlert, Eye, EyeOff, Copy, Check } from 'lucide-react';
 import { Order, Product } from '../types';
+import { AppUser } from '../lib/auth';
 import { downloadInvoiceTxt } from '../lib/invoice';
 
 interface OrderLookupProps {
@@ -9,6 +10,8 @@ interface OrderLookupProps {
   apkAppName?: string;
   apkVersion?: string;
   products?: Product[];
+  /** Signed-in account — a lookup may only ever resolve to this account's orders. */
+  currentUser?: AppUser | null;
 }
 
 export const OrderLookup: React.FC<OrderLookupProps> = ({ 
@@ -16,7 +19,8 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
   apkUrl,
   apkAppName = 'Game Panel',
   apkVersion = 'v2.4.0',
-  products = []
+  products = [],
+  currentUser = null
 }) => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [foundOrders, setFoundOrders] = useState<Order[] | null>(null);
@@ -33,12 +37,30 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
       return;
     }
 
-    const matches = orders.filter(
-      o =>
-        o.orderId.toLowerCase().includes(query) ||
-        o.paymentId.toLowerCase().includes(query) ||
-        (o.customerEmail && o.customerEmail.toLowerCase().includes(query))
-    );
+    // Ownership is decided FIRST: one user's Order ID must never resolve to
+    // another user's order.
+    //  - Signed in: only orders on this account (wallet userKey, or the
+    //    username recorded on a UPI order).
+    //  - Signed out: only ownerless guest UPI orders, and only an EXACT
+    //    Order ID / Payment ID match — no partial hits, no email guessing.
+    const isOwnOrder = (o: Order) =>
+      (!!o.userKey && !!currentUser && o.userKey === currentUser.key) ||
+      (!!currentUser && !!o.customerEmail && o.customerEmail.toLowerCase() === currentUser.username.toLowerCase());
+
+    const matches = currentUser
+      ? orders.filter(
+          o =>
+            isOwnOrder(o) &&
+            ((o.orderId || '').toLowerCase().includes(query) ||
+              (o.paymentId || '').toLowerCase().includes(query) ||
+              (!!o.customerEmail && o.customerEmail.toLowerCase().includes(query)))
+        )
+      : orders.filter(
+          o =>
+            !o.userKey &&
+            (!o.customerEmail || o.customerEmail === 'Guest Customer') &&
+            ((o.orderId || '').toLowerCase() === query || (o.paymentId || '').toLowerCase() === query)
+        );
 
     setFoundOrders(matches);
     setHasSearched(true);
@@ -87,16 +109,16 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
         </span>
         <h2 className="text-3xl font-extrabold text-white tracking-tight">Track Your Order</h2>
         <p className="mt-1 text-sm text-slate-400">
-          Enter your Order Reference ID, Payment ID, or Email to retrieve your purchased keys.
+          Enter the Order ID from your receipt to retrieve your purchased keys.
         </p>
       </div>
 
       {/* Search Input Box */}
-      <form onSubmit={handleSearch} className="mb-8">
+      <form onSubmit={handleSearch} className="mb-3">
         <div className="relative flex items-center">
           <input
             type="text"
-            placeholder="e.g. ORD-123456 or pay_Pxxx or email"
+            placeholder="e.g. ORD-482139"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 text-white font-mono text-sm rounded-2xl pl-12 pr-32 py-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all shadow-xl"
@@ -111,6 +133,17 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
         </div>
       </form>
 
+      {/* Ownership hint — the lookup never resolves to somebody else's order */}
+      <p className="mb-8 text-[11px] text-slate-500 text-center leading-relaxed">
+        {currentUser ? (
+          <>
+            Signed in as <span className="text-slate-300 font-bold">@{currentUser.username}</span> — only orders on your account are shown.
+          </>
+        ) : (
+          <>Signed out? Enter the exact Order ID or Payment ID from your receipt.</>
+        )}
+      </p>
+
       {/* Search Results */}
       {hasSearched && foundOrders && (
         <div className="space-y-4">
@@ -118,7 +151,11 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
             <div className="glass-panel rounded-3xl p-8 text-center text-slate-400">
               <ShieldAlert className="w-10 h-10 text-rose-400 mx-auto mb-3" />
               <h3 className="text-base font-bold text-white mb-1">No Orders Found</h3>
-              <p className="text-xs">Double check your Order Reference or Payment ID and try searching again.</p>
+              <p className="text-xs">
+                {currentUser
+                  ? 'No order on your account matches that Order ID or Payment ID.'
+                  : 'Double check the exact Order ID or Payment ID from your receipt and try again.'}
+              </p>
             </div>
           ) : (
             foundOrders.map((ord) => {

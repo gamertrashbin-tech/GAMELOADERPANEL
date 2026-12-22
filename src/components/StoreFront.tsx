@@ -174,6 +174,11 @@ const DarkPicker: React.FC<DarkPickerProps> = ({
   );
 };
 
+// One Order ID is drawn per checkout attempt: the store summary shows it
+// before payment, and the server stores that exact value as the real order id
+// so Track Order can resolve it later.
+const makeCheckoutOrderId = () => `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+
 export const StoreFront: React.FC<StoreFrontProps> = ({
   products,
   durations,
@@ -225,6 +230,10 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     onAction?: () => void;
   } | null>(null);
   const [isPreBooking, setIsPreBooking] = useState(false);
+  const [checkoutOrderId, setCheckoutOrderId] = useState<string>(makeCheckoutOrderId);
+  // A fresh ID after every success keeps two orders in one session from
+  // sharing a reference (a cancelled attempt simply reuses its unused ID).
+  const advanceCheckoutOrderId = () => setCheckoutOrderId(makeCheckoutOrderId());
   const [, setCountdownTick] = useState(0);
   useEffect(() => { const timer = setInterval(() => setCountdownTick(v => v + 1), 60000); return () => clearInterval(timer); }, []);
 
@@ -716,6 +725,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           setFamStatusText('');
           setIsProcessing(false);
           try { confetti({ particleCount: 80, spread: 80, origin: { y: 0.55 }, colors: ['#4f6bff', '#6b82ff', '#8b5cf6', '#9e83ff', '#3890ff'] }); } catch { /* Success stands without animation. */ }
+          advanceCheckoutOrderId();
           onOrderSuccess(payload.order as Order);
           return;
         }
@@ -790,6 +800,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
             durationId: selectedDurationId,
             couponCode: appliedCoupon?.code || '',
             requestId: walletRequestRef.current.id,
+            orderId: checkoutOrderId,
           }),
         });
         const data = await response.json().catch(() => ({}));
@@ -809,6 +820,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
         // Success — the request may never be replayed for this selection.
         walletRequestRef.current = null;
         onBalanceChanged?.(Number(data.balance) || 0);
+        advanceCheckoutOrderId();
         onOrderSuccess(data.order as Order);
       } catch (error: any) {
         showCheckoutNotice('Generation failed', error?.message || 'Could not generate the key. Please try again.');
@@ -833,6 +845,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           durationId: selectedDurationId,
           couponCode: appliedCoupon?.code || '',
           customerEmail,
+          orderId: checkoutOrderId,
           // Telegram user id — lets the server push the QR into the user's
           // bot chat so they can save it to the gallery natively.
           tgUserId: (() => {
@@ -1138,6 +1151,11 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   <span className="text-emerald-300 font-semibold flex items-center gap-1.5">
                     <Zap className="w-3 h-3" /> {isPreBooking ? 'Reserved on Release' : 'Instant Key'}
                   </span>
+                </div>
+
+                <div className="flex justify-between items-center gap-4 py-3">
+                  <span className="text-slate-500 uppercase tracking-wider text-[10px] font-bold">Order ID</span>
+                  <span className="text-white font-mono font-semibold tabular-nums" title="Use this ID in Track Order">{checkoutOrderId}</span>
                 </div>
               </div>
 

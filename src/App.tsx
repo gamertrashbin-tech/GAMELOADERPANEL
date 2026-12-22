@@ -838,6 +838,7 @@ export default function App() {
             apkUrl={settings.apkUrl}
             apkAppName={visibleApkAppName}
             apkVersion={settings.apkVersion}
+            currentUser={currentUser}
           />
         )}
 

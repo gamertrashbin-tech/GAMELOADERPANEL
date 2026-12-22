@@ -27,7 +27,9 @@ async function deliverPrebookingForSession(response, claimed, sessionKey, paymen
   if (claimed.state === 'review') return sendJson(response, 409, { error: 'This paid order needs a manual review. Please contact support with your payment ID.' });
   const session = claimed.session;
 
-  const orderId = `PRE-${Math.floor(100000 + Math.random() * 900000)}`;
+  // The storefront's pre-drawn Order ID (from the store summary) wins over
+  // the server-generated booking reference when one was supplied.
+  const orderId = (typeof session.orderId === 'string' && session.orderId) || `PRE-${Math.floor(100000 + Math.random() * 900000)}`;
   const order = {
     orderId,
     productId: session.productId,
@@ -110,7 +112,9 @@ async function deliverManualKeyForSession(response, claimed, sessionKey, gateway
   if (claimed.state === 'review') return sendJson(response, 409, { error: 'This paid order needs a manual review. Please contact support with your payment ID.' });
   const session = claimed.session;
 
-  const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+  // Keep the Order ID the customer already saw in the store summary so Track
+  // Order finds this purchase with the same reference; otherwise draw one.
+  const orderId = (typeof session.orderId === 'string' && session.orderId) || `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
   const key = await reserveManualKey(session, orderId);
   if (!key) {
     await dbPatch(`apiCheckoutSessions/${sessionKey}`, { status: 'needs_review', reviewReason: 'Manual key stock was unavailable during paid-order delivery', reviewUpdatedAt: Date.now() });

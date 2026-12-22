@@ -35,6 +35,12 @@ export default async function handler(request, response) {
     // simply records the order as a guest order.
     const customerEmail = isValidEmail(rawEmail) ? rawEmail.toLowerCase() : (rawEmail ? rawEmail.slice(0, 60) : 'Guest Customer');
 
+    // Optional Order ID drawn by the storefront and shown to the customer in
+    // the store summary before payment — verification stores it as the real
+    // order id (validated: letters, digits and dashes only, 4–24 chars).
+    const requestedOrderId = String(body.orderId || '').trim().toUpperCase();
+    const clientOrderId = /^[A-Z0-9][A-Z0-9-]{3,22}$/.test(requestedOrderId) ? requestedOrderId : '';
+
     const selection = await resolvePaidSelection(body);
     const famApiKey = selection.famGatewayApiKey;
     if (!famApiKey) {
@@ -46,6 +52,7 @@ export default async function handler(request, response) {
     const sessionKey = String(famOrder.order_id).replace(/[.$#[\]/]/g, '_');
     const session = {
       ...selection,
+      ...(clientOrderId ? { orderId: clientOrderId } : {}),
       customerEmail,
       gateway: 'famgateway',
       famOrderId: famOrder.order_id,
