@@ -162,49 +162,46 @@ export function GenerateKeyPage({
   };
 
   return (
-    <div className="relative py-8 sm:py-12 overflow-hidden">
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-amber-500/8 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[460px] h-[460px] bg-emerald-500/7 rounded-full blur-[130px] pointer-events-none" />
-
-      <div className="relative max-w-4xl mx-auto px-4 sm:px-6">
+    <div className="relative py-8 sm:py-14">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-8">
-          <p className="text-[11px] font-black uppercase tracking-[0.25em] text-amber-400 mb-2">Instant Delivery</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">Instant Delivery</p>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Generate Key</h1>
           <p className="mt-2 text-sm text-slate-400">Pick a plan — the price is deducted from your balance and a stock key is issued instantly.</p>
         </div>
 
-        {/* Balance strip */}
-        <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-4 flex flex-wrap items-center gap-4 justify-between">
+        {/* Balance strip — flat tile */}
+        <div className="border border-white/[0.08] bg-[#0b101c] rounded-2xl px-5 sm:px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
               <Wallet className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Your Balance</p>
-              <p className="text-xl font-black text-white leading-tight">{currentUser.balance.toLocaleString('en-IN')}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Your Balance</p>
+              <p className="text-xl font-mono font-semibold text-white leading-tight tabular-nums mt-0.5">{currentUser.balance.toLocaleString('en-IN')}</p>
             </div>
           </div>
           <button
             onClick={() => onNavigate('balance')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl btn-glass text-xs font-black text-white hover:text-emerald-300 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors"
           >
             <ArrowRight className="w-3.5 h-3.5" /> Buy Balance
           </button>
         </div>
 
         {/* Generator card */}
-        <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 backdrop-blur-xl">
+        <div className="mt-6 border border-white/[0.08] bg-[#0b101c] rounded-2xl p-5 sm:p-6">
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Product */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
                 <Package className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Product
               </label>
               <select
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500/60"
+                className="w-full bg-[#080c15] border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500"
               >
                 <option value="">Select product</option>
                 {sellableProducts.map((product) => (
@@ -215,14 +212,14 @@ export function GenerateKeyPage({
 
             {/* Duration */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
                 <Clock className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Duration
               </label>
               <select
                 value={durationId}
                 onChange={(e) => setDurationId(e.target.value)}
                 disabled={!productDurations.length}
-                className="w-full bg-black/40 border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500/60 disabled:opacity-50"
+                className="w-full bg-[#080c15] border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500 disabled:opacity-50"
               >
                 <option value="">{productDurations.length ? 'Select duration' : 'Select a product first'}</option>
                 {productDurations.map((duration) => (
@@ -232,23 +229,23 @@ export function GenerateKeyPage({
             </div>
           </div>
 
-          {/* Price / stock / balance */}
-          <div className="grid grid-cols-3 gap-3 mt-5">
-            <div className="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Price</p>
-              <p className="text-lg font-black text-white mt-1">{keyPrice > 0 ? inr(keyPrice) : '—'}</p>
+          {/* Price / stock / balance — gap-px hairline bento strip */}
+          <div className="grid grid-cols-3 gap-px mt-5 bg-white/[0.07] border border-white/[0.08] rounded-xl overflow-hidden">
+            <div className="bg-[#0b101c] p-3.5 text-center">
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Price</p>
+              <p className="text-lg font-mono font-semibold text-white tabular-nums mt-1">{keyPrice > 0 ? inr(keyPrice) : '—'}</p>
             </div>
-            <div className="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
+            <div className="bg-[#0b101c] p-3.5 text-center">
               {/* The exact stock count stays admin-only — users only see
                   whether this plan can be fulfilled right now. */}
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Availability</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Availability</p>
               <p className={`text-base font-black mt-1 ${stockCount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {!durationId ? '—' : stockCount > 0 ? 'In Stock' : 'Sold Out'}
               </p>
             </div>
-            <div className="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Balance</p>
-              <p className={`text-lg font-black mt-1 ${insufficient && keyPrice > 0 ? 'text-rose-400' : 'text-white'}`}>
+            <div className="bg-[#0b101c] p-3.5 text-center">
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Balance</p>
+              <p className={`text-lg font-mono font-semibold tabular-nums mt-1 ${insufficient && keyPrice > 0 ? 'text-rose-400' : 'text-white'}`}>
                 {currentUser.balance.toLocaleString('en-IN')}
               </p>
             </div>
@@ -256,14 +253,14 @@ export function GenerateKeyPage({
 
           {/* Insufficient balance warning */}
           {keyPrice > 0 && insufficient && (
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 px-4 py-3.5">
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-3.5">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
               <p className="text-xs font-bold text-rose-300 flex-1 min-w-[200px]">
                 Insufficient balance — this key costs {inr(keyPrice)} but your wallet has {currentUser.balance.toLocaleString('en-IN')}. Buy balance to continue.
               </p>
               <button
                 onClick={() => onNavigate('balance')}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white text-xs font-black shadow-lg shadow-emerald-500/25 hover:brightness-110 transition-all"
+                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors"
               >
                 Buy Balance
               </button>
@@ -272,17 +269,17 @@ export function GenerateKeyPage({
 
           {/* Out of stock */}
           {durationId && stockCount === 0 && keyPrice > 0 && !insufficient && (
-            <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 px-4 py-3.5">
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3.5">
               <Boxes className="w-4 h-4 shrink-0 text-amber-400" />
               <p className="text-xs font-bold text-amber-300">Out of stock for this duration — choose another plan or check back later.</p>
             </div>
           )}
 
-          {/* Generate button */}
+          {/* Generate button — flat solid */}
           <button
             onClick={handleGenerate}
             disabled={!canGenerate}
-            className="mt-5 w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white font-black text-[15px] shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 hover:brightness-110 active:scale-[0.99] transition-all disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="mt-5 w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm transition-colors active:scale-[0.99] disabled:bg-white/[0.04] disabled:text-slate-600 disabled:border disabled:border-white/10 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {generating ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
@@ -291,41 +288,77 @@ export function GenerateKeyPage({
             )}
           </button>
 
-          {/* Result */}
+          {/* Result — advanced flat bento receipt */}
           {result.kind === 'success' && (
-            <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 animate-fadeIn">
-              <div className="flex items-center gap-2.5 mb-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                <p className="text-sm font-black text-white">Key generated — {result.productName} · {result.durationName}</p>
+            <div className="mt-5 border border-white/[0.08] rounded-2xl overflow-hidden bg-[#0b101c] animate-fadeIn">
+              {/* Hairline header */}
+              <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-white/[0.06] bg-emerald-500/[0.06]">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">Key Issued</p>
+                <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono tabular-nums">
+                  Balance purchase
+                </span>
               </div>
-              <div className="flex items-center gap-2 rounded-xl bg-black/40 border border-white/10 px-4 py-3">
-                <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
-                <code className="flex-1 font-mono text-sm text-white break-all select-all">{result.key}</code>
+
+              <div className="p-5">
+                <p className="text-sm font-bold text-white">
+                  {result.productName} <span className="text-slate-600">·</span> {result.durationName}
+                </p>
+
+                {/* Key hero — dark inset, mono, one-tap copy */}
+                <div className="mt-3 rounded-xl bg-[#080c15] border border-white/[0.08] px-4 py-3.5 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <code className="flex-1 min-w-0 font-mono text-sm font-semibold text-white break-all select-all">{result.key}</code>
+                  <button
+                    onClick={() => copyKey(result.key)}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-bold text-slate-300 hover:text-white hover:bg-white/[0.1] transition-colors"
+                  >
+                    {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+
+                {/* Meta — gap-px hairline bento strip, mono numerals */}
+                <div className="mt-3 grid grid-cols-3 gap-px bg-white/[0.07] border border-white/[0.08] rounded-xl overflow-hidden">
+                  <div className="bg-[#0b101c] px-3 py-3 text-center min-w-0">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Order ID</p>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-white tabular-nums truncate" title="Use this Order ID in Track Order">
+                      {result.orderId}
+                    </p>
+                  </div>
+                  <div className="bg-[#0b101c] px-3 py-3 text-center min-w-0">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Debited</p>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-amber-300 tabular-nums truncate">{inr(result.price)}</p>
+                  </div>
+                  <div className="bg-[#0b101c] px-3 py-3 text-center min-w-0">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Balance Left</p>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-emerald-300 tabular-nums truncate">{result.balance.toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
+
+                {/* One tap to Track Order with this Order ID */}
                 <button
-                  onClick={() => copyKey(result.key)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-xs font-black text-white hover:bg-white/20 transition-all"
+                  type="button"
+                  onClick={() => onNavigate('lookup')}
+                  className="mt-3 w-full py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors flex items-center justify-center gap-1.5"
                 >
-                  {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copied' : 'Copy'}
+                  Track this order <ArrowRight className="w-3.5 h-3.5" />
                 </button>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-400 font-semibold">
-                <span>Order ID: <span className="text-slate-200 font-mono">{result.orderId}</span></span>
-                <span>Debited: <span className="text-amber-300 font-black">{inr(result.price)}</span></span>
-                <span>Balance left: <span className="text-emerald-300 font-black">{result.balance.toLocaleString('en-IN')}</span></span>
               </div>
             </div>
           )}
 
           {result.kind === 'error' && (
-            <div className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 flex items-start gap-2.5 animate-fadeIn">
+            <div className="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 flex items-start gap-2.5 animate-fadeIn">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
               <div className="flex-1">
                 <p className="text-xs font-bold text-rose-300 leading-relaxed">{result.message}</p>
                 {result.code === 'INSUFFICIENT_BALANCE' && (
                   <button
                     onClick={() => onNavigate('balance')}
-                    className="mt-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white text-xs font-black shadow-lg shadow-emerald-500/25 hover:brightness-110 transition-all"
+                    className="mt-2.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors"
                   >
                     Buy Balance
                   </button>
@@ -335,28 +368,29 @@ export function GenerateKeyPage({
           )}
         </div>
 
-        {/* My keys */}
-        <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.03] overflow-hidden backdrop-blur-xl">
-          <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2.5">
-            <KeyRound className="w-4 h-4 text-amber-400" />
-            <h3 className="text-sm font-extrabold text-white">My Keys</h3>
-            <span className="ml-auto text-[10px] font-black uppercase tracking-wider text-slate-500">{myOrders.length} keys</span>
+        {/* My keys — flat bento card */}
+        <div className="mt-8 border border-white/[0.08] bg-[#0b101c] rounded-2xl overflow-hidden">
+          <div className="px-5 sm:px-6 py-4 border-b border-white/[0.06] flex items-center gap-2.5">
+            <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+            <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">My Keys</h3>
+            <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono tabular-nums">{myOrders.length} keys</span>
           </div>
-          <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+          <div className="max-h-80 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
             {myOrders.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500 font-semibold">No keys yet — generate your first key above.</p>
             ) : myOrders.map((order) => (
-              <div key={order.id || order.orderId} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+              <div key={order.id || order.orderId} className="flex flex-wrap items-center gap-3 px-5 sm:px-6 py-3.5">
                 <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white truncate">{order.productName} · {order.durationName}</p>
-                  <p className="text-[10px] text-slate-500 truncate">
+                  <p className="text-[10px] text-slate-400 truncate">
                     <span className="font-mono">{order.licenseKey}</span> · {formatDate(order.createdAt)}
                   </p>
+                  <p className="text-[10px] text-slate-500 font-mono truncate" title="Order ID — use it in Track Order">{order.orderId}</p>
                 </div>
-                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-md border bg-amber-500/10 text-amber-300 border-amber-500/25 shrink-0">
+                <span className="text-[10px] font-black font-mono uppercase px-2 py-1 rounded-md border bg-amber-500/10 text-amber-300 border-amber-500/25 shrink-0">
                   {order.source === 'balance' ? `−${Number(order.debitAmount || order.finalAmount)}` : 'paid'}
                 </span>
               </div>
