@@ -31,17 +31,36 @@ export function clearCelebration(): void {
   }
 }
 
+// canvas-confetti draws with requestAnimationFrame, which stops entirely
+// while the tab or app is backgrounded — a burst that is mid-flight when
+// that happens freezes on one frame, and the user comes back to particles
+// stuck on the screen. The moment the page hides, every pending burst is
+// cancelled and the canvas torn down, so nothing can ever survive an app
+// switch or tab change. (The in-page teardown timer below stays as the
+// second net for the page-visibility path.)
+const handlePageHidden = () => {
+  if (document.hidden) clearCelebration();
+};
+document.addEventListener('visibilitychange', handlePageHidden);
+window.addEventListener('pagehide', clearCelebration);
+
 /**
  * Fires timed confetti bursts with the site palette and guarantees the
  * canvas is removed afterwards.
  *
  * canvas-confetti animates through requestAnimationFrame, so a backgrounded
  * tab pauses it mid-flight and leaves particles frozen on screen ("stuck
- * celebration"). The delayed reset() below always tears the canvas down,
- * whether the animation finished on its own or was interrupted.
+ * celebration"). Three nets keep that impossible: bursts are skipped when
+ * the page is already hidden, hiding the page cancels everything, and the
+ * delayed reset() below always tears the canvas down — whether the
+ * animation finished on its own or was interrupted.
  */
 export function celebrate(...bursts: CelebrationBurst[]): void {
   clearCelebration(); // never stack on top of an earlier celebration
+
+  // Nobody is watching — skipping also means no frozen frame can be
+  // waiting for the user when they come back.
+  if (document.hidden) return;
 
   let lastDelay = 0;
   for (const { delay = 0, options } of bursts) {
