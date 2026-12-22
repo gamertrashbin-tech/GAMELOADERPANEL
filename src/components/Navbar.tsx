@@ -171,19 +171,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Items */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Wallet chip — live balance for signed-in resellers */}
-            {showWalletItems && (
-              <button
-                onClick={() => handleNav('balance')}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 transition-all active:scale-95"
-                title="Wallet balance"
-              >
-                <Wallet className="w-4 h-4" />
-                <span className="text-xs sm:text-sm font-black text-white">
-                  {Number(walletBalance || 0).toLocaleString('en-IN')}
-                </span>
-              </button>
-            )}
             {/* Menu Button */}
             {hasMenuItems && <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}

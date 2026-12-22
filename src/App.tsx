@@ -879,7 +879,6 @@ export default function App() {
             orders={orders}
             websiteLogoUrl={settings.websiteLogoUrl}
             onBalanceChanged={handleBalanceChanged}
-            onNavigate={navigateTo}
           />
         )}
 

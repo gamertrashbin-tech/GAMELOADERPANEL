@@ -23,13 +23,12 @@ interface BalancePageProps {
   websiteLogoUrl?: string;
   /** Called after a successful top-up so the session balance stays fresh. */
   onBalanceChanged: (balance: number) => void;
-  onNavigate: (section: string) => void;
 }
 
 const inr = (value: number) => `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
 const formatDate = (ts?: number) => (ts ? new Date(ts).toLocaleString() : '—');
 
-export function BalancePage({ currentUser, balancePackages, orders, websiteLogoUrl, onBalanceChanged, onNavigate }: BalancePageProps) {
+export function BalancePage({ currentUser, balancePackages, orders, websiteLogoUrl, onBalanceChanged }: BalancePageProps) {
   const [topups, setTopups] = useState<BalanceOrder[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [payingPkg, setPayingPkg] = useState<BalancePackage | null>(null);
@@ -254,12 +253,6 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
             <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2.5">
               <KeyRound className="w-4 h-4 text-amber-400" />
               <h3 className="text-sm font-extrabold text-white">Keys Generated</h3>
-              <button
-                onClick={() => onNavigate('generate')}
-                className="ml-auto text-[11px] font-black text-emerald-400 hover:text-amber-400 transition-colors"
-              >
-                Generate more →
-              </button>
             </div>
             <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
               {myOrders.length === 0 ? (
@@ -278,16 +271,6 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
               ))}
             </div>
           </div>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-8 text-center">
-          <button
-            onClick={() => onNavigate('generate')}
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl btn-glass text-sm font-black text-white hover:text-emerald-300 transition-colors"
-          >
-            <KeyRound className="w-4 h-4 text-amber-400" /> Generate a Key from Balance
-          </button>
         </div>
       </div>
 
