@@ -123,7 +123,7 @@ export function BalancePage({ currentUser, balancePackages, orders, websiteLogoU
             </div>
             <button
               onClick={handleRefresh}
-              className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-glass text-xs font-bold text-slate-300 hover:text-white"
+              className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/10 transition-all"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
             </button>
