@@ -12,6 +12,7 @@ import {
   Wallet,
   ChevronDown,
   CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 import { AppUser, AuthResult, PendingRegistration, logInUser, logOutUser, prepareRegistration, resetPassword } from '../lib/auth';
 import { BalancePackage } from '../types';
@@ -192,7 +193,7 @@ export function AuthPage({
   const isForgot = mode === 'forgot';
 
   const inputClass =
-    'w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-all focus:border-emerald-500/70 focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgba(79,107,255,0.16)]';
+    'w-full pl-12 pr-4 py-3.5 rounded-xl bg-[#080c15] border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-colors focus:border-emerald-500';
 
   // The package <select> shares every input style but owns its text colour
   // (gray until a package is picked) and its wider right padding for the
@@ -203,38 +204,34 @@ export function AuthPage({
     .replace('pr-4', '')} ${packageId ? 'text-white' : 'text-slate-500'}`;
 
   return (
-    <div className="relative flex flex-1 items-center justify-center px-4 py-10 overflow-hidden">
-      {/* Ambient background orbs */}
-      <div className="pointer-events-none absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-emerald-500/15 blur-[110px] animate-floatOrb" />
-      <div className="pointer-events-none absolute -bottom-40 -right-28 w-[460px] h-[460px] rounded-full bg-amber-500/12 blur-[120px] animate-floatOrb" style={{ animationDelay: '2.5s' }} />
-      <div className="pointer-events-none absolute top-1/3 left-1/2 w-[300px] h-[300px] rounded-full bg-blue-600/10 blur-[100px]" />
-
+    <div className="relative flex flex-1 items-center justify-center px-4 py-10">
       <div className="relative z-10 w-full max-w-md animate-slideUp">
-        {/* Card */}
-        <div className="rounded-[28px] border border-white/10 bg-[#121722]/95 shadow-2xl shadow-black/70 p-6 sm:p-8 glass-deep">
-          {/* Header badge — shows the admin's website logo when one is set
-              (Admin → Website Editor → Design & Branding), otherwise a plain
-              lock icon. No glow effect. */}
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="mb-4">
-              <div className="w-24 h-24 rounded-full bg-white/[0.04] border border-white/10 overflow-hidden flex items-center justify-center">
-                {logoSrc && failedLogo !== logoSrc ? (
-                  <img
-                    key={logoSrc}
-                    src={logoSrc}
-                    alt={websiteName}
-                    onError={() => setFailedLogo(logoSrc)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <Lock className="w-11 h-11 text-slate-400" strokeWidth={2.2} />
-                )}
-              </div>
+        {/* Card — flat bento panel (no glass, no glow orbs) */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0b101c] shadow-2xl shadow-black/70 p-6 sm:p-8 overflow-hidden">
+          {/* Header zone — bleeds to the card edges for a full-width hairline.
+              Round logo badge (admin's website logo from Website Editor →
+              Design & Branding, plain lock icon otherwise). No glow effect. */}
+          <div className="-mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-7 pb-6 mb-5 border-b border-white/[0.06] text-center">
+            <div className="mx-auto mb-4 w-20 h-20 rounded-full bg-[#080c15] border border-white/10 overflow-hidden flex items-center justify-center">
+              {logoSrc && failedLogo !== logoSrc ? (
+                <img
+                  key={logoSrc}
+                  src={logoSrc}
+                  alt={websiteName}
+                  onError={() => setFailedLogo(logoSrc)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Lock className="w-9 h-9 text-slate-400" strokeWidth={2.2} />
+              )}
             </div>
-            <h1 className="text-3xl sm:text-[34px] font-black text-white tracking-tight leading-tight">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+              {isForgot ? 'Account Recovery' : isRegister ? 'New Account' : showAccountPanel ? 'Signed In' : 'Secure Sign-In'}
+            </p>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
               {isForgot ? 'Forgot Password' : isRegister ? 'Create Account' : showAccountPanel ? 'Your Account' : 'Welcome Back'}
             </h1>
-            <p className="text-sm text-slate-400 mt-2">
+            <p className="text-sm text-slate-400 mt-1.5">
               {showAccountPanel
                 ? 'Manage your wallet and session'
                 : isForgot
@@ -247,30 +244,56 @@ export function AuthPage({
 
           {/* Banners */}
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold animate-fadeIn">
+            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold animate-fadeIn">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
               <span>{error}</span>
             </div>
           )}
           {notice && !error && (
-            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold animate-fadeIn">
+            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold animate-fadeIn">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-px" />
               <span>{notice}</span>
             </div>
           )}
 
+          {/* Mode tabs — flat segmented control (Forgot Password stays on its
+              own screen with a "Login Here" link at the bottom) */}
+          {!showAccountPanel && !isForgot && (
+            <div className="mb-4 grid grid-cols-2 gap-px bg-white/[0.07] border border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className={`py-2.5 text-[11px] font-black uppercase tracking-[0.14em] transition-colors ${
+                  mode === 'signin' ? 'bg-emerald-500 text-white' : 'bg-[#0b101c] text-slate-500 hover:text-white'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className={`py-2.5 text-[11px] font-black uppercase tracking-[0.14em] transition-colors ${
+                  mode === 'signup' ? 'bg-emerald-500 text-white' : 'bg-[#0b101c] text-slate-500 hover:text-white'
+                }`}
+              >
+                Register
+              </button>
+            </div>
+          )}
+
           {/* ---------------------- Account panel ---------------------- */}
           {showAccountPanel && (
-            <div className="space-y-5 animate-fadeIn">
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-amber-500 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/25">
+            <div className="space-y-4 animate-fadeIn">
+              {/* Identity row — flat inset tile */}
+              <div className="flex items-center gap-3.5 p-4 rounded-xl bg-[#080c15] border border-white/[0.08]">
+                <div className="w-12 h-12 rounded-xl bg-emerald-500 text-white font-black text-lg flex items-center justify-center shrink-0">
                   {currentUser.username.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white truncate">{currentUser.username}</p>
-                  <p className="text-[11px] text-slate-400">Reseller account</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mt-0.5">Reseller account</p>
                 </div>
-                <span className={`ml-auto px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider shrink-0 ${
+                <span className={`ml-auto px-2.5 py-1 rounded-md border text-[10px] font-black uppercase tracking-wider shrink-0 ${
                   currentUser.status === 'blocked'
                     ? 'bg-rose-500/15 text-rose-400 border-rose-500/25'
                     : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25'
@@ -279,36 +302,37 @@ export function AuthPage({
                 </span>
               </div>
 
-              {/* Wallet */}
-              <div className="rounded-2xl bg-gradient-to-br from-emerald-500/15 to-amber-500/10 border border-emerald-500/25 p-4 flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
+              {/* Wallet — flat tile, mono value, no gradient */}
+              <div className="rounded-xl bg-[#080c15] border border-white/[0.08] p-4 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
                   <Wallet className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Wallet Balance</p>
-                  <p className="text-2xl font-black text-white leading-tight">{formatBalanceAmount(currentUser.balance)}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Wallet Balance</p>
+                  <p className="text-2xl font-mono font-semibold text-white leading-tight tabular-nums mt-0.5">{formatBalanceAmount(currentUser.balance)}</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
-                  <p className="text-lg font-black text-white">{currentUser.loginCount}</p>
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">Logins</p>
+              {/* Stats — gap-px hairline bento strip, mono numerals */}
+              <div className="grid grid-cols-3 gap-px bg-white/[0.07] border border-white/[0.08] rounded-xl overflow-hidden">
+                <div className="bg-[#0b101c] p-3 text-center">
+                  <p className="text-lg font-mono font-semibold text-white tabular-nums">{currentUser.loginCount}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 mt-1">Logins</p>
                 </div>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
-                  <p className="text-[11px] font-bold text-white leading-tight mt-1">{formatTs(currentUser.createdAt).split(',')[0]}</p>
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Joined</p>
+                <div className="bg-[#0b101c] p-3 text-center">
+                  <p className="text-[11px] font-mono font-semibold text-white leading-tight mt-1">{formatTs(currentUser.createdAt).split(',')[0]}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 mt-1">Joined</p>
                 </div>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
-                  <p className="text-[11px] font-bold text-white leading-tight mt-1">{currentUser.lastLoginAt ? formatTs(currentUser.lastLoginAt).split(', ')[1] || '—' : '—'}</p>
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Last Login</p>
+                <div className="bg-[#0b101c] p-3 text-center">
+                  <p className="text-[11px] font-mono font-semibold text-white leading-tight mt-1">{currentUser.lastLoginAt ? formatTs(currentUser.lastLoginAt).split(', ')[1] || '—' : '—'}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 mt-1">Last Login</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 text-sm font-bold transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.08] text-sm font-bold transition-colors flex items-center justify-center gap-2"
               >
                 <LogOut className="w-4 h-4" /> Sign Out
               </button>
@@ -409,7 +433,7 @@ export function AuthPage({
               {mode === 'signin' && (
                 <div className="flex items-center justify-between pt-0.5">
                   <label className="flex items-center gap-2.5 text-sm text-slate-300 font-medium cursor-pointer select-none">
-                    <input type="checkbox" className="w-4.5 h-4.5 rounded border-white/20 bg-white/5" />
+                    <input type="checkbox" className="w-4.5 h-4.5 rounded border-white/20 bg-white/5 accent-emerald-500" />
                     Remember Me
                   </label>
                   <button
@@ -422,11 +446,11 @@ export function AuthPage({
                 </div>
               )}
 
-              {/* Submit */}
+              {/* Submit — flat solid, no gradient/shadow */}
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-white font-black text-[15px] shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/45 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
+                className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm transition-colors active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
               >
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Please wait…</>
@@ -439,22 +463,26 @@ export function AuthPage({
                 )}
               </button>
 
-              <p className="text-center text-sm text-slate-400 pt-1">
-                {isForgot ? 'Remember your password? ' : isRegister ? 'Already have an account? ' : "Don't have an account? "}
-                <button
-                  type="button"
-                  onClick={() => switchMode(isRegister || isForgot ? 'signin' : 'signup')}
-                  className="text-emerald-400 font-bold hover:text-amber-400 transition-colors"
-                >
-                  {isRegister || isForgot ? 'Login Here' : 'Register Here'}
-                </button>
-              </p>
+              {/* Sign In ↔ Register is handled by the tabs above; only the
+                  recovery screen keeps its link back to Sign In. */}
+              {isForgot && (
+                <p className="text-center text-sm text-slate-400 pt-1">
+                  Remember your password?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className="text-emerald-400 font-bold hover:text-amber-400 transition-colors"
+                  >
+                    Login Here
+                  </button>
+                </p>
+              )}
             </form>
           )}
         </div>
 
-        <p className="text-center text-[10px] text-slate-600 mt-5 font-medium">
-          Secure sign-in · Your data stays private
+        <p className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-600 mt-5">
+          <ShieldCheck className="w-3.5 h-3.5" /> Secure sign-in · Your data stays private
         </p>
       </div>
 
