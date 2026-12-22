@@ -176,6 +176,10 @@ export interface Settings {
   famGatewayApiKey?: string;
   /** Telegram bot token that delivers the UPI QR image (set in Admin → Settings). */
   telegramBotToken?: string;
+  /** Welcome message sent when a user starts the bot; supports {name} / {username}. */
+  telegramWelcomeMessage?: string;
+  /** @username of the connected welcome-message bot, written by /api/telegram-connect. */
+  telegramBotUsername?: string;
   adminUsername: string;
   adminPassword: string;
   apkUrl: string;

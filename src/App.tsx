@@ -320,6 +320,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>({
     famGatewayApiKey: '',
     telegramBotToken: '',
+    telegramWelcomeMessage: '',
+    telegramBotUsername: '',
     adminUsername: 'admin',
     adminPassword: 'password123',
     apkUrl: '',
@@ -487,12 +489,17 @@ export default function App() {
       }));
     });
 
-    // Telegram bot token used by /api/send-qr — edited in the Admin panel so
-    // the admin chooses which bot delivers the QR image to the customer.
-    const unsubTelegramSettings = subscribeToPath<{ botToken?: string }>('settings/telegram', (tg) => {
+    // Telegram bot config under settings/telegram — edited in the Admin panel.
+    // botToken decides which bot delivers the QR image AND the /start welcome
+    // message; welcomeMessage is the /start text; botUsername is written by
+    // /api/telegram-connect after a successful webhook registration.
+    // (webhookSecret / siteUrl also live there but stay server-side only.)
+    const unsubTelegramSettings = subscribeToPath<{ botToken?: string; welcomeMessage?: string; botUsername?: string }>('settings/telegram', (tg) => {
       setSettings(prev => ({
         ...prev,
-        telegramBotToken: tg?.botToken ?? prev.telegramBotToken ?? ''
+        telegramBotToken: tg?.botToken ?? prev.telegramBotToken ?? '',
+        telegramWelcomeMessage: tg?.welcomeMessage ?? prev.telegramWelcomeMessage ?? '',
+        telegramBotUsername: tg?.botUsername ?? prev.telegramBotUsername ?? ''
       }));
     });
 

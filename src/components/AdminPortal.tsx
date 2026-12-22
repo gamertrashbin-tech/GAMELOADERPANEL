@@ -417,6 +417,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   // 6. Settings State
   const [famApiKeyInput, setFamApiKeyInput] = useState(settings.famGatewayApiKey ?? '');
   const [telegramBotTokenInput, setTelegramBotTokenInput] = useState(settings.telegramBotToken ?? '');
+  // Welcome message sent by the bot when a user presses Start (/start).
+  const [telegramWelcomeInput, setTelegramWelcomeInput] = useState(settings.telegramWelcomeMessage ?? '');
+  // Result of the last webhook registration attempt (see handleSaveSettings).
+  const [telegramConnectMsg, setTelegramConnectMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [adminUserSetting, setAdminUserSetting] = useState(settings.adminUsername ?? '');
   const [adminPassSetting, setAdminPassSetting] = useState(settings.adminPassword ?? '');
   // Internal APK URL kept for compatibility; manual URL editing is intentionally removed from the UI.
@@ -505,6 +509,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (settings) {
       setFamApiKeyInput(settings.famGatewayApiKey ?? '');
       setTelegramBotTokenInput(settings.telegramBotToken ?? '');
+      setTelegramWelcomeInput(settings.telegramWelcomeMessage ?? '');
       setAdminUserSetting(settings.adminUsername ?? '');
       setAdminPassSetting(settings.adminPassword ?? '');
       setApkNameSetting(settings.apkAppName ?? '');
@@ -1059,12 +1064,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (savingSettings) return;
     setSavingSettings(true);
     setSettingsSavedMsg(false);
+    setTelegramConnectMsg(null);
     try {
       await Promise.all([
         setData('settings/famgateway', { apiKey: famApiKeyInput.trim() }),
         // Merge (not set) so any sibling keys under settings/telegram survive.
-        // This token decides which bot delivers the QR image to the customer.
-        updateData('settings/telegram', { botToken: telegramBotTokenInput.trim() }),
+        // This token decides which bot delivers the QR image AND the /start
+        // welcome message; welcomeMessage is the text it sends.
+        updateData('settings/telegram', {
+          botToken: telegramBotTokenInput.trim(),
+          welcomeMessage: telegramWelcomeInput.trim(),
+        }),
         setData('settings/admin', {
           username: adminUserSetting.trim() || 'admin',
           password: adminPassSetting.trim() || 'password123'
@@ -1078,6 +1088,35 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       ]);
       setSettingsSavedMsg(true);
       setTimeout(() => setSettingsSavedMsg(false), 3000);
+
+      // Register the /start welcome webhook with Telegram. Runs after the
+      // Firebase writes so the server reads the fresh token. A token that is
+      // unchanged still re-registers harmlessly (drop_pending_updates keeps
+      // old messages from replaying as welcome bursts).
+      if (telegramBotTokenInput.trim()) {
+        try {
+          const res = await fetch('/api/telegram-connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: telegramBotTokenInput.trim(),
+              origin: window.location.origin,
+              adminUser: adminUserSetting.trim() || 'admin',
+              adminPass: adminPassSetting.trim() || 'password123',
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.webhook === 'set') {
+            setTelegramConnectMsg({ ok: true, text: `Welcome message is live — ${data.botUsername} will reply when a user starts the bot.` });
+          } else if (res.ok && data.ok && data.webhook === 'skipped_insecure_origin') {
+            setTelegramConnectMsg({ ok: false, text: `Bot verified (${data.botUsername}), but the webhook needs the deployed HTTPS site — it will register after you deploy to Vercel.` });
+          } else {
+            setTelegramConnectMsg({ ok: false, text: data.error || 'Settings saved, but the welcome-message webhook could not be registered.' });
+          }
+        } catch {
+          setTelegramConnectMsg({ ok: false, text: 'Settings saved, but the welcome-message webhook could not be registered (network error).' });
+        }
+      }
     } catch (err: any) {
       console.error('Settings save failed:', err);
       alert(`Settings could not be saved. ${err?.message || 'Please check Firebase Database Rules and your connection.'}`);
@@ -2798,7 +2837,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram Bot Token (QR Code Delivery)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram Bot Token (QR Delivery + Welcome Message)</label>
               <input
                 type="password"
                 value={telegramBotTokenInput}
@@ -2806,7 +2845,29 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 placeholder="123456789:AA..."
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3"
               />
-              <p className="mt-1 text-[11px] text-slate-500">The Download QR button sends the UPI QR image into the customer's Telegram chat through THIS bot — paste the token from @BotFather → My Bots → API Token. Customers must press Start on the bot once first. Leave empty to use the server fallback token.</p>
+              <p className="mt-1 text-[11px] text-slate-500">The Download QR button sends the UPI QR image into the customer's Telegram chat through THIS bot, and the same bot sends the welcome message below when a user starts it. Paste the token from @BotFather → My Bots → API Token. Customers must press Start on the bot once first. Leave empty to use the server fallback token.</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Welcome Message (sent on /start)</label>
+              <textarea
+                value={telegramWelcomeInput}
+                onChange={(e) => setTelegramWelcomeInput(e.target.value)}
+                rows={4}
+                placeholder={'👋 Welcome to Game Panel, {name}!\n\nGrab license keys, top up your balance and track orders — all in one place.\n\nTap the button below to open the panel 🚀'}
+                className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3 resize-none focus:outline-none focus:border-emerald-500"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Sent automatically when a user presses Start on the bot. Use {'{name}'} for the user's first name and {'{username}'} for their @username. An "Open Game Panel" button is added below the message. Leave empty to use the default message. Click <span className="text-slate-300 font-bold">Save All Settings</span> to apply.
+              </p>
+              {telegramConnectMsg && (
+                <div className={`mt-2 p-3 rounded-xl border text-xs font-bold ${telegramConnectMsg.ok ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-300'}`}>
+                  {telegramConnectMsg.text}
+                </div>
+              )}
+              {settings.telegramBotUsername && !telegramConnectMsg && (
+                <p className="mt-2 text-[11px] text-slate-500">Connected bot: <span className="text-emerald-400 font-bold">{settings.telegramBotUsername}</span></p>
+              )}
             </div>
           </div>
 

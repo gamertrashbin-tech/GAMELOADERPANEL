@@ -15,6 +15,8 @@ import generateKey from './generate-key.js';
 import qrImage from './qr-image.js';
 import sendQr from './send-qr.js';
 import openUpi from './open-upi.js';
+import telegramWebhook from './telegram-webhook.js';
+import telegramConnect from './telegram-connect.js';
 
 const PORT = Number(process.env.API_PORT || 8787);
 const app = express();
@@ -37,6 +39,8 @@ mount('/api/generate-key', generateKey);
 mount('/api/qr-image', qrImage);
 mount('/api/send-qr', sendQr);
 mount('/api/open-upi', openUpi);
+mount('/api/telegram-webhook', telegramWebhook);
+mount('/api/telegram-connect', telegramConnect);
 
 app.listen(PORT, () => {
   console.log(`[api] dev API server listening on http://localhost:${PORT}`);
