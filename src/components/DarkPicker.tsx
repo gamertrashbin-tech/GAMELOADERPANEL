@@ -16,6 +16,9 @@ interface DarkPickerProps {
   /** Where the icon sits: 'right' (store pickers, next to the chevron) or
    *  'left' (form fields that put it where the native <select> had it). */
   iconAlign?: 'left' | 'right';
+  /** Open the list upward so it stays inside a card near the bottom of the
+   *  form instead of spilling past the card's bottom edge. */
+  dropUp?: boolean;
   onChange: (value: string) => void;
 }
 
@@ -30,6 +33,7 @@ export const DarkPicker: React.FC<DarkPickerProps> = ({
   icon,
   disabled = false,
   iconAlign = 'right',
+  dropUp = false,
   onChange
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -89,7 +93,7 @@ export const DarkPicker: React.FC<DarkPickerProps> = ({
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
             role="listbox"
-            className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-xl border border-white/10 bg-[#0b101c] shadow-2xl shadow-black/60"
+            className={`absolute left-0 right-0 z-50 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0b101c] shadow-2xl shadow-black/60 ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'}`}
           >
             {options.length > 0 ? options.map(option => {
               const isSelected = option.value === value;

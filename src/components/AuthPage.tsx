@@ -409,6 +409,7 @@ export function AuthPage({
                     }))}
                     icon={<CreditCard className="w-5 h-5" />}
                     iconAlign="left"
+                    dropUp
                     onChange={setPackageId}
                   />
                   <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
