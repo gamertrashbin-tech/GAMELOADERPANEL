@@ -10,13 +10,13 @@ import {
   CheckCircle2,
   LogOut,
   Wallet,
-  ChevronDown,
   CreditCard,
   ShieldCheck,
 } from 'lucide-react';
 import { AppUser, AuthResult, PendingRegistration, logInUser, logOutUser, prepareRegistration, resetPassword } from '../lib/auth';
 import { BalancePackage } from '../types';
 import { ScanPayModal, formatBalanceAmount } from './ScanPayModal';
+import { DarkPicker } from './DarkPicker';
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
 
@@ -195,19 +195,13 @@ export function AuthPage({
   const inputClass =
     'w-full pl-12 pr-4 py-3.5 rounded-xl bg-[#080c15] border border-white/10 text-[15px] text-white placeholder:text-slate-500 font-medium outline-none transition-colors focus:border-emerald-500';
 
-  // The package <select> shares every input style but owns its text colour
-  // (gray until a package is picked) and its wider right padding for the
-  // chevron — Tailwind resolves duplicate utilities by stylesheet order,
-  // never by the order they appear in the class attribute.
-  const selectClass = `${inputClass
-    .replace('text-white', '')
-    .replace('pr-4', '')} ${packageId ? 'text-white' : 'text-slate-500'}`;
-
   return (
     <div className="relative flex flex-1 items-center justify-center px-4 py-10">
       <div className="relative z-10 w-full max-w-md animate-slideUp">
-        {/* Card — flat bento panel (no glass, no glow orbs) */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0b101c] shadow-2xl shadow-black/70 p-6 sm:p-8 overflow-hidden">
+        {/* Card — flat bento panel (no glass, no glow orbs). No
+            overflow-hidden: the package picker's list must be able to
+            extend past the card edge instead of being clipped. */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0b101c] shadow-2xl shadow-black/70 p-6 sm:p-8">
           {/* Header zone — bleeds to the card edges for a full-width hairline.
               Round logo badge (admin's website logo from Website Editor →
               Design & Branding, plain lock icon otherwise). No glow effect. */}
@@ -401,28 +395,22 @@ export function AuthPage({
                 </div>
               )}
 
-              {/* Balance package (register only) — INR only.
-                  The icons must be centered on the SELECT itself, so the
-                  helper text lives outside the positioning wrapper. */}
+              {/* Balance package (register only) — INR only. Custom picker
+                  instead of a native <select>: mobile browsers pop that up in
+                  the phone's own gray colors, which clashes with the site. */}
               {isRegister && (
                 <div>
-                  <div className="relative">
-                    <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
-                    <select
-                      value={packageId}
-                      onChange={(e) => setPackageId(e.target.value)}
-                      className={`${selectClass} appearance-none pr-11`}
-                      required
-                    >
-                      <option value="">Select balance package</option>
-                      {enabledPackages.map((pkg) => (
-                        <option key={pkg.id} value={pkg.id}>
-                          ₹{Math.round(pkg.inr).toLocaleString('en-IN')} → Get {formatBalanceAmount(pkg.balance)}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-                  </div>
+                  <DarkPicker
+                    value={packageId}
+                    placeholder="Select balance package"
+                    options={enabledPackages.map((pkg) => ({
+                      value: pkg.id,
+                      label: `₹${Math.round(pkg.inr).toLocaleString('en-IN')} → Get ${formatBalanceAmount(pkg.balance)}`
+                    }))}
+                    icon={<CreditCard className="w-5 h-5" />}
+                    iconAlign="left"
+                    onChange={setPackageId}
+                  />
                   <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
                     Your account is created only after the payment is verified.
                   </p>
