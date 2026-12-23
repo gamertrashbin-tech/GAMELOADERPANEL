@@ -14,7 +14,8 @@ import {
   Menu,
   X,
   Wallet,
-  KeyRound
+  KeyRound,
+  User
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -63,6 +64,8 @@ interface NavbarProps {
   showGenerateItem?: boolean;
   /** Signed-in wallet balance — shown as a chip in the navbar (null = guest). */
   walletBalance?: number | null;
+  /** Signed-in username shown in the sidebar account footer. */
+  userName?: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -106,7 +109,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   showTelegramItem = true,
   showBalanceItem = true,
   showGenerateItem = true,
-  walletBalance = null
+  walletBalance = null,
+  userName = ''
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
@@ -137,10 +141,115 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [showRulesModal]);
 
+  // Sidebar drawer — locks page scroll while open and closes on ESC.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.touchAction = previousTouchAction;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMenuOpen]);
+
   const handleNav = (section: string) => {
     onNavigate(section);
     setIsMenuOpen(false);
   };
+
+  /* -------------------------------------------------------------------------
+     Sidebar row — 40px items, icon + label + optional description / count
+     badge, and a right-edge accent bar on the active entry (reference spec).
+     ------------------------------------------------------------------------- */
+  type MenuRow = {
+    active?: boolean;
+    icon: React.ReactNode;
+    label: string;
+    description?: string;
+    onClick?: () => void;
+    href?: string;
+    tone?: 'default' | 'accent' | 'danger';
+    badge?: string;
+  };
+
+  const menuRow = ({
+    active = false,
+    icon,
+    label,
+    description,
+    onClick,
+    href,
+    tone = 'default',
+    badge
+  }: MenuRow) => {
+    const toneClass =
+      tone === 'danger'
+        ? 'text-rose-400 hover:bg-rose-500/10 hover:text-rose-300'
+        : tone === 'accent'
+          ? 'text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300'
+          : active
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : 'text-slate-300 hover:bg-white/[0.06] hover:text-white';
+
+    const iconClass = active
+      ? 'bg-emerald-500/20 text-emerald-400'
+      : tone === 'danger'
+        ? 'bg-rose-500/10 text-rose-400'
+        : tone === 'accent'
+          ? 'bg-emerald-500/10 text-emerald-400'
+          : 'bg-white/[0.06] text-slate-400 group-hover:text-slate-300';
+
+    const inner = (
+      <>
+        <span className={`grid place-items-center w-8 h-8 rounded-lg shrink-0 transition-colors ${iconClass}`}>
+          {icon}
+        </span>
+        <span className="flex-1 min-w-0 text-left truncate text-[13px] font-bold">{label}</span>
+        {badge ? (
+          <span className="shrink-0 min-w-[20px] h-5 px-1.5 grid place-items-center rounded-md bg-white/[0.08] text-[10px] font-black font-mono text-slate-400">
+            {badge}
+          </span>
+        ) : null}
+        {description ? (
+          <span className="shrink-0 max-w-[44%] truncate text-[10px] font-medium tracking-wide text-slate-600">
+            {description}
+          </span>
+        ) : null}
+        {active && (
+          <span className="absolute right-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-l-full bg-emerald-500" />
+        )}
+      </>
+    );
+
+    const cls = `group relative flex items-center gap-2.5 w-full h-10 pl-2 pr-3 rounded-xl transition-colors ${toneClass}`;
+
+    return href ? (
+      <a key={label} href={href} target="_blank" rel="noreferrer" onClick={onClick} className={cls}>
+        {inner}
+      </a>
+    ) : (
+      <button key={label} type="button" onClick={onClick} className={cls}>
+        {inner}
+      </button>
+    );
+  };
+
+  const sectionLabel = (text: string) => (
+    <div className="px-3 pb-1.5 pt-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
+      {text}
+    </div>
+  );
+
+  // Account footer (avatar + name + logout) for signed-in resellers / admins.
+  const showAccountFooter = (showWalletItems || isAdmin) && Boolean(onLogout);
+  const accountName = userName.trim() || (isAdmin ? 'Administrator' : 'Guest');
 
   return (
     <header className="sticky top-0 z-50 glass-navbar">
@@ -191,209 +300,214 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Dropdown Menu Overlay */}
-        {isMenuOpen && (
-          <div className="absolute top-full left-0 right-0 p-4 sm:p-6 transition-all animate-in fade-in slide-in-from-top-2 duration-200 glass-menu">
-            <div className="max-w-xl mx-auto space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-3 pb-1">
-                Navigation Menu
+        {/* Sidebar Drawer — full-height slide-in menu (reference design) */}
+        {isMenuOpen && typeof document !== 'undefined' && createPortal(
+          <div className="fixed inset-0 z-[9998] flex" role="dialog" aria-modal="true" aria-label={navbarMenuText}>
+            {/* Backdrop */}
+            <div
+              className="absolute inset-0 bg-black/60 animate-fadeIn"
+              onClick={() => setIsMenuOpen(false)}
+              aria-hidden="true"
+            />
+
+            {/* Panel */}
+            <aside className="relative flex h-full w-[300px] max-w-[88vw] flex-col bg-[#0b101c] border-r border-white/[0.08] shadow-[8px_0_40px_rgba(0,0,0,0.55)] animate-slideInLeft">
+              {/* Brand header + close button */}
+              <div className="flex items-center justify-between gap-2 h-16 shrink-0 px-4 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
+                    <img
+                      src={websiteLogoUrl || '/logo.jpg'}
+                      alt={`${websiteName} logo`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold text-white truncate">{websiteName}</div>
+                    <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500 truncate">{navbarTagline}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMenuOpen(false)}
+                  aria-label={navbarCloseText}
+                  className="shrink-0 p-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-white hover:bg-white/[0.1] transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              {showUserMenu && showStoreItem && <>
-              {/* Store */}
-              <button
-                onClick={() => handleNav('home')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'home'
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'home' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <Store className="w-4 h-4" />
+              {/* Sections */}
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-4 space-y-4">
+                {/* Main */}
+                <div>
+                  {sectionLabel('Main')}
+                  <div className="space-y-1">
+                    {showUserMenu && showStoreItem && menuRow({
+                      active: currentSection === 'home',
+                      icon: <Store className="w-4 h-4" />,
+                      label: navbarStoreText,
+                      description: navbarStoreDescription,
+                      onClick: () => handleNav('home')
+                    })}
+                    {showBalanceEntry && menuRow({
+                      active: currentSection === 'balance',
+                      icon: <Wallet className="w-4 h-4" />,
+                      label: 'Balance',
+                      description: 'Top-up & History',
+                      onClick: () => handleNav('balance')
+                    })}
+                    {showGenerateEntry && menuRow({
+                      active: currentSection === 'generate',
+                      icon: <KeyRound className="w-4 h-4" />,
+                      label: 'Generate Key',
+                      description: 'Keys from Balance',
+                      onClick: () => handleNav('generate')
+                    })}
                   </div>
-                  <span>{navbarStoreText}</span>
                 </div>
-                <span className="text-xs text-slate-500">{navbarStoreDescription}</span>
-              </button>
 
-              </>}
-
-              {/* Balance — wallet top-up (Scan & Pay) */}
-              {showBalanceEntry && <>
-              <button
-                onClick={() => handleNav('balance')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'balance'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'balance' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <Wallet className="w-4 h-4" />
-                  </div>
-                  <span>Balance</span>
-                </div>
-                <span className="text-xs text-slate-500">Top-up & History</span>
-              </button>
-              </>}
-
-              {/* Generate Key — spend wallet balance on a stock key */}
-              {showGenerateEntry && <>
-              <button
-                onClick={() => handleNav('generate')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'generate'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'generate' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <KeyRound className="w-4 h-4" />
-                  </div>
-                  <span>Generate Key</span>
-                </div>
-                <span className="text-xs text-slate-500">Keys from Balance</span>
-              </button>
-              </>}
-
-              {/* Follow Rules */}
-              {showUserMenu && showRulesItem && <>
-              <button onClick={() => { setIsMenuOpen(false); setShowRulesModal(true); }} className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10 transition-all">
-                <div className="flex items-center gap-3"><div className="p-2 rounded-xl bg-white/10 text-slate-400"><ShieldAlert className="w-4 h-4" /></div><span>{navbarRulesText}</span></div>
-                <span className="text-xs text-slate-500">{navbarRulesDescription}</span>
-              </button>
-              </>}
-
-              {/* Track Order */}
-              {showUserMenu && showTrackItem && <>
-              <button
-                onClick={() => handleNav('lookup')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'lookup'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'lookup' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <Search className="w-4 h-4" />
-                  </div>
-                  <span>{navbarTrackText}</span>
-                </div>
-                <span className="text-xs text-slate-500">{navbarTrackDescription}</span>
-              </button>
-              </>}
-
-              {/* FAQ */}
-              {showUserMenu && showFaqItem && <>
-              <button
-                onClick={() => handleNav('faq')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'faq'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'faq' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <HelpCircle className="w-4 h-4" />
-                  </div>
-                  <span>{navbarFaqText}</span>
-                </div>
-                <span className="text-xs text-slate-500">{navbarFaqDescription}</span>
-              </button>
-              </>}
-
-              {/* Support */}
-              {showUserMenu && showSupportItem && <>
-              <button
-                onClick={() => handleNav('contact')}
-                className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                  currentSection === 'contact'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                    : 'bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${currentSection === 'contact' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <span>{navbarSupportText}</span>
-                </div>
-                <span className="text-xs text-slate-500">{navbarSupportDescription}</span>
-              </button>
-              </>}
-
-              {/* Telegram Live Support Link */}
-              {showUserMenu && showTelegramItem && <>
-              <a
-                href={telegramSupportUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setIsMenuOpen(false)}
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md text-slate-200 hover:bg-black/90 hover:text-white border border-white/10 transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-white/10 text-slate-400">
-                    <Send className="w-4 h-4" />
-                  </div>
-                  <span>{navbarTelegramText}</span>
-                </div>
-                <span className="text-xs text-slate-500">{navbarTelegramDescription}</span>
-              </a>
-              </>}
-
-              {/* Admin — the route to the Control Panel (admin login screen
-                  when signed out, the panel itself when signed in). This is
-                  the only way in when the Auth page is disabled. */}
-              {showAdminMenu && (
-                <div className="pt-2 border-t border-white/10">
-                  <button
-                    onClick={() => handleNav(isAdmin ? 'admin' : 'admin-login')}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md hover:bg-black/90 text-emerald-300 hover:text-white border border-emerald-500/25 transition-all"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
-                        <LayoutDashboard className="w-4 h-4" />
-                      </div>
-                      <span>{navbarAdminText}</span>
+                {/* Explore */}
+                {showUserMenu && (showRulesItem || showTrackItem || showFaqItem) && (
+                  <div>
+                    {sectionLabel('Explore')}
+                    <div className="space-y-1">
+                      {showRulesItem && menuRow({
+                        icon: <ShieldAlert className="w-4 h-4" />,
+                        label: navbarRulesText,
+                        description: navbarRulesDescription,
+                        onClick: () => { setIsMenuOpen(false); setShowRulesModal(true); }
+                      })}
+                      {showTrackItem && menuRow({
+                        active: currentSection === 'lookup',
+                        icon: <Search className="w-4 h-4" />,
+                        label: navbarTrackText,
+                        description: navbarTrackDescription,
+                        onClick: () => handleNav('lookup')
+                      })}
+                      {showFaqItem && menuRow({
+                        active: currentSection === 'faq',
+                        icon: <HelpCircle className="w-4 h-4" />,
+                        label: navbarFaqText,
+                        description: navbarFaqDescription,
+                        onClick: () => handleNav('faq')
+                      })}
                     </div>
-                    <span className="text-xs text-slate-500">{navbarAdminDescription}</span>
-                  </button>
-                </div>
-              )}
+                  </div>
+                )}
 
-              {/* Logout — ends the session (Auth page when enabled, Store
-                  when the Auth page is disabled). Hidden for guests when the
-                  Auth page is off — only shown for Auth on or an admin login. */}
-              {onLogout && (
-                <div className="pt-2 border-t border-white/10">
-                  <button
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      onLogout();
-                    }}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md text-rose-400 hover:text-white hover:bg-rose-500/20 border border-rose-500/25 transition-all"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400">
-                        <LogOut className="w-4 h-4" />
-                      </div>
-                      <span>Logout</span>
+                {/* Support */}
+                {showUserMenu && (showSupportItem || showTelegramItem) && (
+                  <div>
+                    {sectionLabel('Support')}
+                    <div className="space-y-1">
+                      {showSupportItem && menuRow({
+                        active: currentSection === 'contact',
+                        icon: <Mail className="w-4 h-4" />,
+                        label: navbarSupportText,
+                        description: navbarSupportDescription,
+                        onClick: () => handleNav('contact')
+                      })}
+                      {showTelegramItem && menuRow({
+                        icon: <Send className="w-4 h-4" />,
+                        label: navbarTelegramText,
+                        description: navbarTelegramDescription,
+                        href: telegramSupportUrl,
+                        onClick: () => setIsMenuOpen(false)
+                      })}
                     </div>
-                    <span className="text-xs text-slate-500">End your session</span>
-                  </button>
+                  </div>
+                )}
+
+                {/* Admin + Logout — divider rows */}
+                {(showAdminMenu || (Boolean(onLogout) && !showAccountFooter)) && (
+                  <div className="pt-3 border-t border-white/[0.06] space-y-1">
+                    {showAdminMenu && menuRow({
+                      active: isAdmin && currentSection === 'admin',
+                      icon: <LayoutDashboard className="w-4 h-4" />,
+                      label: navbarAdminText,
+                      description: navbarAdminDescription,
+                      tone: 'accent',
+                      badge: isAdmin ? 'Open' : undefined,
+                      onClick: () => handleNav(isAdmin ? 'admin' : 'admin-login')
+                    })}
+                    {onLogout && !showAccountFooter && menuRow({
+                      icon: <LogOut className="w-4 h-4" />,
+                      label: 'Logout',
+                      description: 'End your session',
+                      tone: 'danger',
+                      onClick: () => { setIsMenuOpen(false); onLogout(); }
+                    })}
+                  </div>
+                )}
+
+                {/* CTA card */}
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] p-3.5 space-y-2">
+                  <div className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">Need help?</div>
+                  <p className="text-[11px] leading-relaxed text-slate-400">
+                    Setup, payment or key issues? Our team replies fast on Telegram.
+                  </p>
+                  <div className="flex gap-2">
+                    {setupChannelUrl.trim() && (
+                      <a
+                        href={setupChannelUrl.trim()}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="flex-1 h-8 grid place-items-center rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-black transition-colors"
+                      >
+                        Setup Guide
+                      </a>
+                    )}
+                    <a
+                      href={telegramSupportUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="flex-1 h-8 grid place-items-center rounded-lg bg-white/[0.06] text-slate-300 hover:text-white text-[11px] font-black transition-colors"
+                    >
+                      Telegram
+                    </a>
+                  </div>
                 </div>
-              )}
+              </div>
 
-
-            </div>
-          </div>
-        )}
+              {/* Account footer — avatar + name + logout */}
+              <div className="shrink-0 border-t border-white/[0.08] p-3">
+                {showAccountFooter ? (
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full grid place-items-center bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-black uppercase shrink-0">
+                      {accountName.charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-bold text-white truncate">{accountName}</div>
+                      <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                        {isAdmin ? 'Admin session' : 'Reseller account'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMenuOpen(false); onLogout?.(); }}
+                      aria-label="Logout"
+                      className="p-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2.5 px-1">
+                    <div className="w-9 h-9 rounded-full grid place-items-center bg-white/[0.06] border border-white/[0.08] text-slate-400 shrink-0">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-bold text-slate-300 truncate">Guest session</div>
+                      <div className="text-[10px] uppercase tracking-[0.16em] text-slate-600">Login to buy &amp; track</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>, document.body)}
       </div>
 
       {showRulesModal && typeof document !== 'undefined' && createPortal(

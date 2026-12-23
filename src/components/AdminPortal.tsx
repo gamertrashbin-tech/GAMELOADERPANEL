@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LayoutDashboard, 
   Package, 
@@ -29,6 +30,10 @@ import {
   Users,
   Ban,
   LogIn,
+  Menu,
+  X,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2 as CheckCircle2Icon
 } from 'lucide-react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder } from '../types';
@@ -64,6 +69,63 @@ interface AdminPortalProps {
   onAdminLoginSuccess: () => void;
   onAdminLogout: () => void;
 }
+
+/* ---------------------------------------------------------------------------
+   Sidebar navigation model — grouped sections with live count badges,
+   following the reference sidebar spec (label groups, 40px items, accent bar).
+   --------------------------------------------------------------------------- */
+type AdminTabId =
+  | 'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'balance'
+  | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders'
+  | 'settings' | 'admin-console' | 'website' | 'apk-links' | 'users';
+
+type AdminNavCountKey = 'products' | 'keys' | 'trials' | 'coupons' | 'orders' | 'prebookings' | 'users';
+
+type AdminNavItem = {
+  id: AdminTabId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  countKey?: AdminNavCountKey;
+};
+
+const ADMIN_NAV: { section: string; items: AdminNavItem[] }[] = [
+  {
+    section: 'Main',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'analytics', label: 'Analytics', icon: BarChart3 }
+    ]
+  },
+  {
+    section: 'Catalog',
+    items: [
+      { id: 'products', label: 'Products', icon: Package, countKey: 'products' },
+      { id: 'durations', label: 'Durations', icon: Clock },
+      { id: 'prices', label: 'Prices', icon: DollarSign },
+      { id: 'balance', label: 'Balance', icon: Wallet }
+    ]
+  },
+  {
+    section: 'Sales',
+    items: [
+      { id: 'keys', label: 'License Keys', icon: Key, countKey: 'keys' },
+      { id: 'trials', label: 'Trial Keys', icon: Zap, countKey: 'trials' },
+      { id: 'coupons', label: 'Coupons', icon: Tag, countKey: 'coupons' },
+      { id: 'prebookings', label: 'Pre-Bookings', icon: CalendarDays, countKey: 'prebookings' },
+      { id: 'orders', label: 'Orders', icon: ShoppingBag, countKey: 'orders' }
+    ]
+  },
+  {
+    section: 'System',
+    items: [
+      { id: 'users', label: 'Users', icon: Users, countKey: 'users' },
+      { id: 'settings', label: 'Settings', icon: SettingsIcon },
+      { id: 'admin-console', label: 'Admin Console', icon: ShieldCheck },
+      { id: 'website', label: 'Website', icon: Globe2 },
+      { id: 'apk-links', label: 'APK Downloads', icon: Download }
+    ]
+  }
+];
 
 
 interface PreBookingManagementProps {
@@ -169,9 +231,50 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [updatingAdminAccount, setUpdatingAdminAccount] = useState(false);
 
   // Admin Active Tab
-  const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'balance' | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders' | 'settings' | 'admin-console' | 'website' | 'apk-links' | 'users'
-  >('dashboard');
+  const [activeTab, setActiveTab] = useState<AdminTabId>('dashboard');
+
+  // Sidebar rail (collapsed icon-only mode) — persisted across reloads.
+  const [navRail, setNavRail] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gpAdminNavRail') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  // Mobile sidebar drawer.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const toggleRail = () => {
+    setNavRail((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gpAdminNavRail', next ? '1' : '0');
+      } catch {
+        /* storage unavailable — rail simply resets next visit */
+      }
+      return next;
+    });
+  };
+
+  // Drawer open → lock page scroll and close on ESC (before any early return
+  // so hook order stays stable).
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.touchAction = previousTouchAction;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileNavOpen]);
 
   // Registered store accounts (Auth page). Subscribed live while the tab is
   // open, so delete / re-create / block / unblock are reflected instantly.
@@ -1274,68 +1377,252 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     );
   }
 
-  return (
-    <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6">
-      
-      {/* Top Admin Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-800">
-        <div>
-          <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
-            Authenticated Admin Mode
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
-        </div>
+  /* -------------------------------------------------------------------------
+     Sidebar navigation — grouped sections, live count badges, active accent
+     bar, collapsible rail (reference sidebar spec).
+     ------------------------------------------------------------------------- */
+  const navCounts: Record<AdminNavCountKey, number> = {
+    products: products.length,
+    keys: licenseKeys.length,
+    trials: trialKeys?.length ?? 0,
+    coupons: coupons.length,
+    orders: orders.length,
+    prebookings: preBookings.length,
+    users: appUsers.length
+  };
 
-        <div className="flex items-center gap-2">
+  const formatNavCount = (n: number) => (n >= 100 ? '99+' : String(n));
+
+  // "Today" CTA card — paid orders placed since local midnight.
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const todayPaidOrders = paidOrders.filter(o => Number(o.createdAt || 0) >= dayStart.getTime());
+  const todayRevenue = todayPaidOrders.reduce((n, o) => n + Number(o.finalAmount || 0), 0);
+
+  let activeNavLabel = 'Dashboard';
+  for (const group of ADMIN_NAV) {
+    for (const item of group.items) {
+      if (item.id === activeTab) {
+        activeNavLabel = item.label;
+        break;
+      }
+    }
+  }
+
+  const selectTab = (id: AdminTabId) => {
+    setActiveTab(id);
+    setMobileNavOpen(false);
+  };
+
+  const navRow = (item: AdminNavItem, rail: boolean) => {
+    const IconComponent = item.icon;
+    const isActive = activeTab === item.id;
+    const count = item.countKey ? navCounts[item.countKey] : null;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => selectTab(item.id)}
+        title={rail ? item.label : undefined}
+        aria-current={isActive ? 'page' : undefined}
+        className={`group relative flex items-center w-full h-10 rounded-xl text-[13px] font-bold transition-colors ${
+          rail ? 'justify-center px-0' : 'gap-2.5 pl-2 pr-3'
+        } ${
+          isActive
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+        }`}
+      >
+        <span className={`grid place-items-center w-8 h-8 rounded-lg shrink-0 transition-colors ${
+          isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/[0.06] text-slate-400 group-hover:text-slate-300'
+        }`}>
+          <IconComponent className="w-4 h-4" />
+        </span>
+        {!rail && (
+          <>
+            <span className="flex-1 min-w-0 text-left truncate">{item.label}</span>
+            {count !== null && (
+              <span className={`shrink-0 min-w-[20px] h-5 px-1.5 grid place-items-center rounded-md text-[10px] font-black font-mono tabular-nums ${
+                isActive ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/[0.08] text-slate-500'
+              }`}>
+                {formatNavCount(count)}
+              </span>
+            )}
+          </>
+        )}
+        {rail && count !== null && count > 0 && (
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        )}
+        {isActive && (
+          <span className="absolute right-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-l-full bg-emerald-500" />
+        )}
+      </button>
+    );
+  };
+
+  const navGroup = (group: { section: string; items: AdminNavItem[] }, rail: boolean) => (
+    <div key={group.section}>
+      {rail ? (
+        <div className="my-2.5 mx-3 border-t border-white/[0.06]" />
+      ) : (
+        <div className="px-3 pb-1.5 pt-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
+          {group.section}
+        </div>
+      )}
+      <div className="space-y-1">{group.items.map(item => navRow(item, rail))}</div>
+    </div>
+  );
+
+  const brandHeader = (rail: boolean, onClose?: () => void) => {
+    const toggle = onClose ? (
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close navigation"
+        className="shrink-0 p-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-white hover:bg-white/[0.1] transition-colors"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    ) : rail ? (
+      <button
+        type="button"
+        onClick={toggleRail}
+        aria-label="Expand sidebar"
+        className="shrink-0 p-1 rounded-lg bg-white/[0.06] text-slate-400 hover:text-white hover:bg-white/[0.1] transition-colors"
+      >
+        <ChevronRight className="w-3.5 h-3.5" />
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={toggleRail}
+        aria-label="Collapse sidebar"
+        className="shrink-0 p-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-white hover:bg-white/[0.1] transition-colors"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+    );
+
+    if (rail) {
+      return (
+        <div className="flex items-center justify-center gap-1 h-16 shrink-0 px-2 border-b border-white/[0.08]">
+          <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0">
+            <img src={websiteLogoUrl || '/logo.jpg'} alt="" className="w-full h-full object-cover" />
+          </div>
+          {toggle}
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex items-center justify-between gap-2 h-16 shrink-0 px-4 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
+            <img src={websiteLogoUrl || '/logo.jpg'} alt="" className="w-full h-full object-cover" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-extrabold text-white truncate">{websiteName || 'Game Panel'}</div>
+            <div className="text-[10px] uppercase tracking-[0.16em] text-emerald-400">Admin Panel</div>
+          </div>
+        </div>
+        {toggle}
+      </div>
+    );
+  };
+
+  const sidebarBody = (rail: boolean, onClose?: () => void) => (
+    <>
+      {brandHeader(rail, onClose)}
+
+      <div className="px-3 py-4 space-y-4">
+        {ADMIN_NAV.map(group => navGroup(group, rail))}
+      </div>
+
+      {!rail && (
+        <div className="px-3 pb-3">
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] p-3.5 space-y-1.5">
+            <div className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">Today</div>
+            <div className="text-xl font-black font-mono tabular-nums text-white">₹{todayRevenue}</div>
+            <div className="text-[11px] text-slate-400">
+              {todayPaidOrders.length} paid {todayPaidOrders.length === 1 ? 'order' : 'orders'} · {paidOrders.length} total
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Account footer — avatar + name + logout */}
+      <div className="mt-auto shrink-0 border-t border-white/[0.08] p-3 space-y-2">
+        <div className={`flex items-center gap-2.5 ${rail ? 'justify-center' : ''}`}>
+          <div className="w-9 h-9 rounded-full grid place-items-center bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-black uppercase shrink-0">
+            {(settings.adminUsername || 'admin').charAt(0)}
+          </div>
+          {!rail && (
+            <>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-bold text-white truncate">{settings.adminUsername || 'admin'}</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">Administrator</div>
+              </div>
+              <button
+                type="button"
+                onClick={onAdminLogout}
+                aria-label="Logout"
+                className="p-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
+        {rail && (
           <button
+            type="button"
             onClick={onAdminLogout}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 text-xs font-bold transition-all"
+            aria-label="Logout"
+            className="w-full grid place-items-center py-2 rounded-xl bg-white/[0.06] text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" /> Logout
+            <LogOut className="w-4 h-4" />
           </button>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="py-6 sm:py-8 max-w-[1440px] mx-auto px-3 sm:px-6">
+      {/* Top header — title + mobile navigation trigger */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-800">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation"
+            className="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <div>
+            <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
+              Authenticated Admin Mode
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
+          </div>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          {activeNavLabel} · Live
         </div>
       </div>
 
-      {/* Admin Navigation Tabs */}
-      <div className="flex overflow-x-auto gap-2 pb-2 mb-6 no-scrollbar">
-        {[
-          { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-          { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-          { id: 'products', label: 'Products', icon: Package },
-          { id: 'durations', label: 'Durations', icon: Clock },
-          { id: 'prices', label: 'Prices', icon: DollarSign },
-          { id: 'balance', label: 'Balance', icon: Wallet },
-          { id: 'keys', label: 'License Keys', icon: Key },
-          { id: 'trials', label: 'Trial Keys', icon: Zap },
-          { id: 'coupons', label: 'Coupons', icon: Tag },
-          { id: 'prebookings', label: 'Pre-Bookings', icon: CalendarDays },
-          { id: 'orders', label: 'Orders', icon: ShoppingBag },
-          { id: 'users', label: 'Users', icon: Users },
-          { id: 'settings', label: 'Settings', icon: SettingsIcon },
-          { id: 'admin-console', label: 'Admin Console', icon: ShieldCheck },
-          { id: 'website', label: 'Website', icon: Globe2 },
-          { id: 'apk-links', label: 'APK Downloads', icon: Download }
-        ].map((tab) => {
-          const IconComponent = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
-                isActive
-                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-                  : 'bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <IconComponent className="w-4 h-4 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <div className="flex items-start gap-4 xl:gap-6">
+        {/* Desktop sidebar — sticky, collapsible to an icon rail */}
+        <aside className={`hidden lg:flex sticky top-24 shrink-0 flex-col max-h-[calc(100vh-8rem)] overflow-y-auto no-scrollbar bg-[#0b101c] border border-white/[0.08] rounded-2xl transition-all duration-200 ${navRail ? 'w-[76px]' : 'w-[250px]'}`}>
+          {sidebarBody(navRail)}
+        </aside>
 
-      {/* TAB CONTENT: DASHBOARD */}
+        {/* Content column */}
+        <div className="flex-1 min-w-0">
+      
+        {/* TAB CONTENT: DASHBOARD */}
       {activeTab === 'dashboard' && (
         <div className="space-y-8">
           
@@ -3357,6 +3644,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
       )}
 
+        </div>
+      </div>
+
+      {/* Mobile navigation drawer */}
+      {mobileNavOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9998] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
+          <div
+            className="absolute inset-0 bg-black/60 animate-fadeIn"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative flex h-full w-[280px] max-w-[86vw] flex-col bg-[#0b101c] border-r border-white/[0.08] shadow-[8px_0_40px_rgba(0,0,0,0.55)] animate-slideInLeft">
+            {sidebarBody(false, () => setMobileNavOpen(false))}
+          </aside>
+        </div>, document.body)}
     </div>
   );
 };

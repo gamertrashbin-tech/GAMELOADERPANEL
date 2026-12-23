@@ -768,6 +768,7 @@ export default function App() {
         showBalanceItem={showBalanceMenuItem}
         showGenerateItem={showGenerateMenuItem}
         walletBalance={currentUser && showUserPanel ? currentUser.balance : null}
+        userName={currentUser?.username ?? ''}
       />}
 
       {/* Main Dynamic View Content */}

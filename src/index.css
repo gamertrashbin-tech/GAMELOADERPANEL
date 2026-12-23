@@ -727,6 +727,16 @@
   50% { transform: translate3d(0, -26px, 0) scale(1.06); }
 }
 
+/* Sidebar drawer — slides in from the left edge (user menu + admin nav) */
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.animate-slideInLeft {
+  animation: slideInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.35s ease-out both;
 }
@@ -742,7 +752,8 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
   .animate-slideUp,
-  .animate-floatOrb {
+  .animate-floatOrb,
+  .animate-slideInLeft {
     animation: none !important;
   }
 }
