@@ -180,6 +180,9 @@ export interface Settings {
   telegramWelcomeMessage?: string;
   /** @username of the connected welcome-message bot, written by /api/telegram-connect. */
   telegramBotUsername?: string;
+  /** Admin's own Telegram @username — the user menu's NEED HELP → Telegram
+      opens a direct chat with this handle (falls back to the bot). */
+  telegramAdminId?: string;
   adminUsername: string;
   adminPassword: string;
   apkUrl: string;

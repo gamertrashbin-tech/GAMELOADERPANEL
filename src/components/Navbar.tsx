@@ -27,6 +27,10 @@ interface NavbarProps {
   onLogout?: () => void;
   telegramUrl?: string;
   telegramSupportUrl?: string;
+  /** Admin's own Telegram @username (Admin → Help). */
+  telegramAdminId?: string;
+  /** Connected bot @username — fallback deep link when no admin handle. */
+  telegramBotUsername?: string;
   websiteName?: string;
   websiteLogoUrl?: string;
   navbarStoreText?: string;
@@ -79,6 +83,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
   telegramUrl = '',
   telegramSupportUrl = '',
+  telegramAdminId = '',
+  telegramBotUsername = '',
   websiteName = 'Game Panel',
   websiteLogoUrl = '/logo.jpg',
   navbarStoreText = 'Store',
@@ -255,6 +261,25 @@ export const Navbar: React.FC<NavbarProps> = ({
   const showAccountFooter = (showWalletItems || isAdmin) && Boolean(onLogout);
   const accountName = userName.trim() || (isAdmin ? 'Administrator' : 'Guest');
 
+  /* -------------------------------------------------------------------------
+     Telegram deep link — the NEED HELP card must open Telegram itself (app or
+     web), never a plain website. Order: admin @username → connected bot →
+     an already-Telegram configured URL → t.me.
+     ------------------------------------------------------------------------- */
+  const stripAt = (v?: string) => String(v || '').trim().replace(/^@+/, '');
+  const telegramDeepLink = (() => {
+    const admin = stripAt(telegramAdminId);
+    // A bare numeric Telegram user id has no t.me chat link — only handles do.
+    if (admin && !/^\d+$/.test(admin)) return `https://t.me/${admin}`;
+    const bot = stripAt(telegramBotUsername);
+    if (bot) return `https://t.me/${bot}`;
+    const configured = String(telegramSupportUrl || telegramUrl || '').trim();
+    if (/^(https?:\/\/)?(t\.me|tg:)/i.test(configured)) {
+      return /^https?:/i.test(configured) ? configured : `https://${configured.replace(/^\/+/, '')}`;
+    }
+    return 'https://t.me';
+  })();
+
   return (
     <header className="sticky top-0 z-50 glass-navbar">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -411,7 +436,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         icon: <Send className="w-4 h-4" />,
                         label: navbarTelegramText,
                         description: navbarTelegramDescription,
-                        href: telegramSupportUrl,
+                        href: telegramDeepLink,
                         onClick: () => setIsMenuOpen(false)
                       })}
                     </div>
@@ -459,7 +484,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </a>
                     )}
                     <a
-                      href={telegramSupportUrl}
+                      href={telegramDeepLink}
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => setIsMenuOpen(false)}

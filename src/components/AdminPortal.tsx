@@ -30,6 +30,7 @@ import {
   Users,
   Ban,
   LogIn,
+  HelpCircle,
   X,
   ChevronLeft,
   ChevronRight,
@@ -80,7 +81,7 @@ interface AdminPortalProps {
 type AdminTabId =
   | 'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'balance'
   | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders'
-  | 'settings' | 'admin-console' | 'website' | 'apk-links' | 'users';
+  | 'settings' | 'help' | 'admin-console' | 'website' | 'apk-links' | 'users';
 
 type AdminNavCountKey = 'products' | 'keys' | 'trials' | 'coupons' | 'orders' | 'prebookings' | 'users';
 
@@ -123,6 +124,7 @@ const ADMIN_NAV: { section: string; items: AdminNavItem[] }[] = [
     items: [
       { id: 'users', label: 'Users', icon: Users, countKey: 'users' },
       { id: 'settings', label: 'Settings', icon: SettingsIcon },
+      { id: 'help', label: 'Help', icon: HelpCircle },
       { id: 'admin-console', label: 'Admin Console', icon: ShieldCheck },
       { id: 'website', label: 'Website', icon: Globe2 },
       { id: 'apk-links', label: 'APK Downloads', icon: Download }
@@ -543,6 +545,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [apkVersionSetting, setApkVersionSetting] = useState(settings.apkVersion ?? '');
   const [settingsSavedMsg, setSettingsSavedMsg] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  // Help tab — the Telegram contact that the user menu's NEED HELP card opens.
+  const [telegramAdminIdInput, setTelegramAdminIdInput] = useState(settings.telegramAdminId ?? '');
+  const [helpSavedMsg, setHelpSavedMsg] = useState(false);
+  const [savingHelp, setSavingHelp] = useState(false);
   const [websiteLogoUrl, setWebsiteLogoUrl] = useState(settings.websiteLogoUrl ?? '/logo.jpg');
   const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Game Panel');
   const [freeTrialEnabled, setFreeTrialEnabled] = useState(settings.freeTrialEnabled !== false);
@@ -624,6 +630,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setFamApiKeyInput(settings.famGatewayApiKey ?? '');
       setTelegramBotTokenInput(settings.telegramBotToken ?? '');
       setTelegramWelcomeInput(settings.telegramWelcomeMessage ?? '');
+      setTelegramAdminIdInput(settings.telegramAdminId ?? '');
       setAdminUserSetting(settings.adminUsername ?? '');
       setAdminPassSetting(settings.adminPassword ?? '');
       setApkNameSetting(settings.apkAppName ?? '');
@@ -1174,6 +1181,36 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // SAVE SETTINGS — admin credentials, gateway key, APK and setup links.
   // Website Editor values are auto-saved by the effect below.
+  // Registers the /start welcome webhook with Telegram for `token`. Called
+  // AFTER the Firebase writes so the server reads the fresh token. An
+  // unchanged token still re-registers harmlessly (drop_pending_updates keeps
+  // old messages from replaying as welcome bursts).
+  const registerWelcomeWebhook = async (token: string) => {
+    if (!token) return;
+    try {
+      const res = await fetch('/api/telegram-connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          origin: window.location.origin,
+          adminUser: adminUserSetting.trim() || 'admin',
+          adminPass: adminPassSetting.trim() || 'password123',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.webhook === 'set') {
+        setTelegramConnectMsg({ ok: true, text: `Welcome message is live — ${data.botUsername} will reply when a user starts the bot.` });
+      } else if (res.ok && data.ok && data.webhook === 'skipped_insecure_origin') {
+        setTelegramConnectMsg({ ok: false, text: `Bot verified (${data.botUsername}), but the webhook needs the deployed HTTPS site — it will register after you deploy to Vercel.` });
+      } else {
+        setTelegramConnectMsg({ ok: false, text: data.error || 'Saved, but the welcome-message webhook could not be registered.' });
+      }
+    } catch {
+      setTelegramConnectMsg({ ok: false, text: 'Saved, but the welcome-message webhook could not be registered (network error).' });
+    }
+  };
+
   const handleSaveSettings = async () => {
     if (savingSettings) return;
     setSavingSettings(true);
@@ -1203,39 +1240,49 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setSettingsSavedMsg(true);
       setTimeout(() => setSettingsSavedMsg(false), 3000);
 
-      // Register the /start welcome webhook with Telegram. Runs after the
-      // Firebase writes so the server reads the fresh token. A token that is
-      // unchanged still re-registers harmlessly (drop_pending_updates keeps
-      // old messages from replaying as welcome bursts).
-      if (telegramBotTokenInput.trim()) {
-        try {
-          const res = await fetch('/api/telegram-connect', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              token: telegramBotTokenInput.trim(),
-              origin: window.location.origin,
-              adminUser: adminUserSetting.trim() || 'admin',
-              adminPass: adminPassSetting.trim() || 'password123',
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.ok && data.webhook === 'set') {
-            setTelegramConnectMsg({ ok: true, text: `Welcome message is live — ${data.botUsername} will reply when a user starts the bot.` });
-          } else if (res.ok && data.ok && data.webhook === 'skipped_insecure_origin') {
-            setTelegramConnectMsg({ ok: false, text: `Bot verified (${data.botUsername}), but the webhook needs the deployed HTTPS site — it will register after you deploy to Vercel.` });
-          } else {
-            setTelegramConnectMsg({ ok: false, text: data.error || 'Settings saved, but the welcome-message webhook could not be registered.' });
-          }
-        } catch {
-          setTelegramConnectMsg({ ok: false, text: 'Settings saved, but the welcome-message webhook could not be registered (network error).' });
-        }
-      }
+      // Register the /start welcome webhook with Telegram (after the writes,
+      // so the server reads the fresh token).
+      await registerWelcomeWebhook(telegramBotTokenInput.trim());
     } catch (err: any) {
       console.error('Settings save failed:', err);
       alert(`Settings could not be saved. ${err?.message || 'Please check Firebase Database Rules and your connection.'}`);
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  /* -------------------------------------------------------------------------
+     Help tab save — writes ONLY the Help fields, so editing the admin
+     Telegram @username never disturbs the Settings tab's other values and
+     never re-registers the webhook (unless the bot token itself changed).
+     ------------------------------------------------------------------------- */
+  const handleSaveHelp = async () => {
+    if (savingHelp) return;
+    setSavingHelp(true);
+    setHelpSavedMsg(false);
+    setTelegramConnectMsg(null);
+    try {
+      const token = telegramBotTokenInput.trim();
+      const tokenChanged = token !== (settings.telegramBotToken ?? '');
+
+      // Merge so sibling keys under settings/telegram (botUsername,
+      // webhookUrl, welcomeMessage...) survive.
+      await updateData('settings/telegram', {
+        adminId: telegramAdminIdInput.trim(),
+        ...(tokenChanged ? { botToken: token } : {}),
+      });
+      await setData('settings/setup', { channelUrl: setupChannelUrlSetting.trim() });
+
+      setHelpSavedMsg(true);
+      setTimeout(() => setHelpSavedMsg(false), 3000);
+
+      // Only touch Telegram when the token actually changed.
+      if (tokenChanged) await registerWelcomeWebhook(token);
+    } catch (err: any) {
+      console.error('Help save failed:', err);
+      alert(`Help settings could not be saved. ${err?.message || 'Please check your connection.'}`);
+    } finally {
+      setSavingHelp(false);
     }
   };
 
@@ -3102,6 +3149,114 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
         </div>
       )}
+
+      {/* TAB CONTENT: HELP — the Telegram contact the user menu opens */}
+      {activeTab === 'help' && (() => {
+        const stripAt = (v?: string) => String(v || '').trim().replace(/^@+/, '');
+        const adminHandle = stripAt(telegramAdminIdInput);
+        const botHandle = stripAt(settings.telegramBotUsername);
+        const configured = String(setupChannelUrlSetting || settings.telegramUrl || '').trim();
+        // Same priority as the user menu's NEED HELP card.
+        const previewHref = adminHandle && !/^\d+$/.test(adminHandle)
+          ? `https://t.me/${adminHandle}`
+          : botHandle
+            ? `https://t.me/${botHandle}`
+            : /^(https?:\/\/)?(t\.me|tg:)/i.test(configured)
+              ? (/^https?:/i.test(configured) ? configured : `https://${configured.replace(/^\/+/, '')}`)
+              : 'https://t.me';
+        const previewLabel = adminHandle && !/^\d+$/.test(adminHandle)
+          ? `t.me/${adminHandle} (admin chat)`
+          : botHandle
+            ? `t.me/${botHandle} (bot chat)`
+            : previewHref;
+
+        return (
+        <div className="bg-white/5 border border-white/10 rounded-3xl p-6 space-y-6 max-w-2xl">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-base font-bold text-white">Help — Telegram Contact</h3>
+          </div>
+          <p className="text-xs text-slate-500">
+            This is what the user menu's <span className="text-slate-300 font-bold">NEED HELP → Telegram</span> button
+            opens. It launches Telegram directly (app or web) — never a plain website.
+          </p>
+
+          {helpSavedMsg && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
+              Help settings saved successfully!
+            </div>
+          )}
+          {telegramConnectMsg && (
+            <div className={`p-3 rounded-xl border text-xs font-bold ${telegramConnectMsg.ok ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-400'}`}>
+              {telegramConnectMsg.text}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram Admin @username</label>
+              <input
+                type="text"
+                value={telegramAdminIdInput}
+                onChange={(e) => setTelegramAdminIdInput(e.target.value)}
+                placeholder="@yourusername"
+                className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">Your personal Telegram handle — NEED HELP opens a direct chat with you. Must be a @username (a bare numeric Telegram ID has no chat link). Leave empty to fall back to the bot.</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram Bot Token</label>
+              <input
+                type="password"
+                value={telegramBotTokenInput}
+                onChange={(e) => setTelegramBotTokenInput(e.target.value)}
+                placeholder="123456789:AA..."
+                className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {botHandle
+                  ? <>Connected bot: <span className="text-emerald-400 font-bold">{botHandle}</span> — used for QR delivery, the /start welcome message, and as the NEED HELP fallback.</>
+                  : 'No bot connected yet — paste a token from @BotFather → My Bots → API Token. Re-registers the welcome webhook only when the token changes.'}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Setup Guide URL</label>
+              <input
+                type="text"
+                value={setupChannelUrlSetting}
+                onChange={(e) => setSetupChannelUrlSetting(e.target.value)}
+                placeholder="https://t.me/yourchannel"
+                className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">Optional. Used only if it points at Telegram (t.me); otherwise the link falls back to t.me.</p>
+            </div>
+
+            {/* Live preview of exactly what NEED HELP will open */}
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5 space-y-1.5">
+              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">NEED HELP will open</div>
+              <a
+                href={previewHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block font-mono text-sm font-bold text-white hover:text-emerald-400 break-all"
+              >
+                {previewLabel} ↗
+              </a>
+            </div>
+          </div>
+
+          <button
+            onClick={handleSaveHelp}
+            disabled={savingHelp}
+            className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm transition-colors disabled:opacity-50"
+          >
+            {savingHelp ? 'Saving...' : 'Save Help Settings'}
+          </button>
+        </div>
+        );
+      })()}
 
       {/* TAB CONTENT: SETTINGS */}
       {activeTab === 'settings' && (

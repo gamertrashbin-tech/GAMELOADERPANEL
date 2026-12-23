@@ -502,12 +502,13 @@ export default function App() {
     // message; welcomeMessage is the /start text; botUsername is written by
     // /api/telegram-connect after a successful webhook registration.
     // (webhookSecret / siteUrl also live there but stay server-side only.)
-    const unsubTelegramSettings = subscribeToPath<{ botToken?: string; welcomeMessage?: string; botUsername?: string }>('settings/telegram', (tg) => {
+    const unsubTelegramSettings = subscribeToPath<{ botToken?: string; welcomeMessage?: string; botUsername?: string; adminId?: string }>('settings/telegram', (tg) => {
       setSettings(prev => ({
         ...prev,
         telegramBotToken: tg?.botToken ?? prev.telegramBotToken ?? '',
         telegramWelcomeMessage: tg?.welcomeMessage ?? prev.telegramWelcomeMessage ?? '',
-        telegramBotUsername: tg?.botUsername ?? prev.telegramBotUsername ?? ''
+        telegramBotUsername: tg?.botUsername ?? prev.telegramBotUsername ?? '',
+        telegramAdminId: tg?.adminId ?? prev.telegramAdminId ?? ''
       }));
     });
 
@@ -743,6 +744,8 @@ export default function App() {
         onLogout={authPageEnabled || isAdminLoggedIn ? handleFullLogout : undefined}
         telegramUrl={settings.telegramUrl}
         telegramSupportUrl={settings.telegramUrl}
+        telegramAdminId={settings.telegramAdminId}
+        telegramBotUsername={settings.telegramBotUsername}
         websiteName={visibleBrandName}
         websiteLogoUrl={settings.websiteLogoUrl}
         navbarStoreText={settings.navbarStoreText}
