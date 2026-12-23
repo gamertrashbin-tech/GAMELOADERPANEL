@@ -66,9 +66,9 @@ interface NavbarProps {
   walletBalance?: number | null;
   /** Signed-in username shown in the sidebar account footer. */
   userName?: string;
-  /** Set false to hide the Menu button entirely (e.g. the admin panel,
-      which has its own sidebar navigation). */
-  showMenuButton?: boolean;
+  /** Overrides what the Menu button does — the admin panel uses this so the
+      navbar button opens the admin sidebar instead of the user drawer. */
+  menuAction?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -114,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   showGenerateItem = true,
   walletBalance = null,
   userName = '',
-  showMenuButton = true
+  menuAction
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
@@ -284,12 +284,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Items */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Menu Button — always labelled "Menu". The drawer carries its
-                own close (X), so this button never flips to "Close". */}
-            {hasMenuItems && showMenuButton && <button
-              onClick={() => setIsMenuOpen(true)}
+            {/* Menu Button — always labelled "Menu". In the admin panel it
+                opens the admin sidebar (menuAction); elsewhere it opens the
+                user drawer, which carries its own close (X). */}
+            {hasMenuItems && <button
+              onClick={() => (menuAction ? menuAction() : setIsMenuOpen(true))}
               aria-label={navbarMenuText}
-              aria-expanded={isMenuOpen}
+              aria-expanded={menuAction ? undefined : isMenuOpen}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl btn-glass text-white font-bold text-xs sm:text-sm active:scale-95"
             >
               <Menu className="w-4 h-4 text-emerald-400" />

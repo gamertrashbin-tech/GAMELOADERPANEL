@@ -30,7 +30,6 @@ import {
   Users,
   Ban,
   LogIn,
-  Menu,
   X,
   ChevronLeft,
   ChevronRight,
@@ -68,6 +67,10 @@ interface AdminPortalProps {
   isAdminLoggedIn: boolean;
   onAdminLoginSuccess: () => void;
   onAdminLogout: () => void;
+  /** Controlled state for the mobile/admin nav drawer — set by App so the
+      navbar Menu button can open it. Omit to keep it internal. */
+  navOpen?: boolean;
+  onNavOpenChange?: (open: boolean) => void;
 }
 
 /* ---------------------------------------------------------------------------
@@ -216,7 +219,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   settingsReady = false,
   isAdminLoggedIn,
   onAdminLoginSuccess,
-  onAdminLogout
+  onAdminLogout,
+  navOpen,
+  onNavOpenChange
 }) => {
   // Login Form States
   const [loginUser, setLoginUser] = useState('');
@@ -242,8 +247,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   });
 
-  // Mobile sidebar drawer.
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Mobile sidebar drawer. Controlled by App when `navOpen` is passed so the
+  // navbar Menu button opens the same drawer; falls back to local state.
+  const [internalNavOpen, setInternalNavOpen] = useState(false);
+  const mobileNavOpen = typeof navOpen === 'boolean' ? navOpen : internalNavOpen;
+  const setMobileNavOpen = (open: boolean) => {
+    setInternalNavOpen(open);
+    onNavOpenChange?.(open);
+  };
 
   const toggleRail = () => {
     setNavRail((prev) => {
@@ -1600,23 +1611,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
         {/* Content column */}
         <div className="flex-1 min-w-0">
-          {/* Top header — title + mobile navigation trigger */}
+          {/* Top header — the navbar Menu button opens the admin drawer, so
+              no separate trigger here (that would be a second Menu button). */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-800">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(true)}
-                aria-label="Open navigation"
-                className="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
-              <div>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
-                  Authenticated Admin Mode
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
-              </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
+                Authenticated Admin Mode
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
             </div>
             <div className="hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -3650,8 +3652,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       </div>
 
       {/* Mobile navigation drawer */}
-      {mobileNavOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[9998] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
+      {mobileNavOpen && isAdminLoggedIn && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9998] flex" role="dialog" aria-modal="true" aria-label="Admin navigation">
           <div
             className="absolute inset-0 bg-black/60 animate-fadeIn"
             onClick={() => setMobileNavOpen(false)}

@@ -59,6 +59,14 @@ export default function App() {
   const [focusPreBooking, setFocusPreBooking] = useState(false);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  // Admin sidebar drawer — owned here so the NAVBAR Menu button can open it
+  // while the admin panel is on screen (single Menu entry point).
+  const [adminNavOpen, setAdminNavOpen] = useState<boolean>(false);
+  // The drawer only exists while the panel is on screen — close it on any
+  // section change so it can never reopen over another page.
+  useEffect(() => {
+    if (currentSection !== 'admin') setAdminNavOpen(false);
+  }, [currentSection]);
   const isAdminLoggedInRef = useRef(false);
   const setAdminLoggedInSynced = useCallback((value: boolean) => {
     isAdminLoggedInRef.current = value;
@@ -768,7 +776,7 @@ export default function App() {
         showBalanceItem={showBalanceMenuItem}
         showGenerateItem={showGenerateMenuItem}
         walletBalance={currentUser && showUserPanel ? currentUser.balance : null}
-        showMenuButton={currentSection !== 'admin' && currentSection !== 'admin-login'}
+        menuAction={currentSection === 'admin' ? () => setAdminNavOpen(true) : undefined}
         userName={currentUser?.username ?? ''}
       />}
 
@@ -920,6 +928,8 @@ export default function App() {
             settings={settings}
             settingsReady={isWebsiteSettingsReady}
             isAdminLoggedIn={isAdminLoggedIn}
+            navOpen={adminNavOpen}
+            onNavOpenChange={setAdminNavOpen}
             onAdminLoginSuccess={() => {
               setAdminLoggedInSynced(true);
               navigateTo('admin');
