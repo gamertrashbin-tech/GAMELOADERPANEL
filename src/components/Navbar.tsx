@@ -66,6 +66,9 @@ interface NavbarProps {
   walletBalance?: number | null;
   /** Signed-in username shown in the sidebar account footer. */
   userName?: string;
+  /** Set false to hide the Menu button entirely (e.g. the admin panel,
+      which has its own sidebar navigation). */
+  showMenuButton?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -110,7 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   showBalanceItem = true,
   showGenerateItem = true,
   walletBalance = null,
-  userName = ''
+  userName = '',
+  showMenuButton = true
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
@@ -280,22 +284,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Items */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Menu Button */}
-            {hasMenuItems && <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            {/* Menu Button — always labelled "Menu". The drawer carries its
+                own close (X), so this button never flips to "Close". */}
+            {hasMenuItems && showMenuButton && <button
+              onClick={() => setIsMenuOpen(true)}
+              aria-label={navbarMenuText}
+              aria-expanded={isMenuOpen}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl btn-glass text-white font-bold text-xs sm:text-sm active:scale-95"
             >
-              {isMenuOpen ? (
-                <>
-                  <X className="w-4 h-4 text-emerald-400" />
-                  <span>{navbarCloseText}</span>
-                </>
-              ) : (
-                <>
-                  <Menu className="w-4 h-4 text-emerald-400" />
-                  <span>{navbarMenuText}</span>
-                </>
-              )}
+              <Menu className="w-4 h-4 text-emerald-400" />
+              <span>{navbarMenuText}</span>
             </button>}
           </div>
         </div>
@@ -338,7 +336,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
 
               {/* Sections */}
-              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-4 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 py-4 space-y-4">
                 {/* Main */}
                 <div>
                   {sectionLabel('Main')}

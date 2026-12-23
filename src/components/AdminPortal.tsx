@@ -1534,24 +1534,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     <>
       {brandHeader(rail, onClose)}
 
-      <div className="px-3 py-4 space-y-4">
+      {/* Scrollable nav list — visible slim scrollbar so it's obvious
+          every option is reachable. Header/footer stay pinned. */}
+      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 py-4 space-y-4">
         {ADMIN_NAV.map(group => navGroup(group, rail))}
-      </div>
 
-      {!rail && (
-        <div className="px-3 pb-3">
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] p-3.5 space-y-1.5">
-            <div className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">Today</div>
-            <div className="text-xl font-black font-mono tabular-nums text-white">₹{todayRevenue}</div>
-            <div className="text-[11px] text-slate-400">
-              {todayPaidOrders.length} paid {todayPaidOrders.length === 1 ? 'order' : 'orders'} · {paidOrders.length} total
+        {!rail && (
+          <div className="pt-1">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] p-3.5 space-y-1.5">
+              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">Today</div>
+              <div className="text-xl font-black font-mono tabular-nums text-white">₹{todayRevenue}</div>
+              <div className="text-[11px] text-slate-400">
+                {todayPaidOrders.length} paid {todayPaidOrders.length === 1 ? 'order' : 'orders'} · {paidOrders.length} total
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Account footer — avatar + name + logout */}
-      <div className="mt-auto shrink-0 border-t border-white/[0.08] p-3 space-y-2">
+      <div className="shrink-0 border-t border-white/[0.08] p-3 space-y-2">
         <div className={`flex items-center gap-2.5 ${rail ? 'justify-center' : ''}`}>
           <div className="w-9 h-9 rounded-full grid place-items-center bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-black uppercase shrink-0">
             {(settings.adminUsername || 'admin').charAt(0)}
@@ -1589,38 +1591,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   return (
     <div className="py-6 sm:py-8 max-w-[1440px] mx-auto px-3 sm:px-6">
-      {/* Top header — title + mobile navigation trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            aria-label="Open navigation"
-            className="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-          <div>
-            <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
-              Authenticated Admin Mode
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
-          </div>
-        </div>
-        <div className="hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          {activeNavLabel} · Live
-        </div>
-      </div>
-
       <div className="flex items-start gap-4 xl:gap-6">
-        {/* Desktop sidebar — sticky, collapsible to an icon rail */}
-        <aside className={`hidden lg:flex sticky top-24 shrink-0 flex-col max-h-[calc(100vh-8rem)] overflow-y-auto no-scrollbar bg-[#0b101c] border border-white/[0.08] rounded-2xl transition-all duration-200 ${navRail ? 'w-[76px]' : 'w-[250px]'}`}>
+        {/* Desktop sidebar — sticky at the top of the row so its full height
+            (header + scrolling nav + pinned footer) stays inside the viewport */}
+        <aside className={`hidden lg:flex sticky top-24 shrink-0 flex-col h-[calc(100vh-8rem)] overflow-hidden bg-[#0b101c] border border-white/[0.08] rounded-2xl transition-all duration-200 ${navRail ? 'w-[76px]' : 'w-[250px]'}`}>
           {sidebarBody(navRail)}
         </aside>
 
         {/* Content column */}
         <div className="flex-1 min-w-0">
+          {/* Top header — title + mobile navigation trigger */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-800">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation"
+                className="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
+                  Authenticated Admin Mode
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Store Control Center</h2>
+              </div>
+            </div>
+            <div className="hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              {activeNavLabel} · Live
+            </div>
+          </div>
       
         {/* TAB CONTENT: DASHBOARD */}
       {activeTab === 'dashboard' && (
@@ -3655,7 +3657,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative flex h-full w-[280px] max-w-[86vw] flex-col bg-[#0b101c] border-r border-white/[0.08] shadow-[8px_0_40px_rgba(0,0,0,0.55)] animate-slideInLeft">
+          <aside className="relative flex h-full w-[300px] max-w-[86vw] flex-col overflow-hidden bg-[#0b101c] border-r border-white/[0.08] shadow-[8px_0_40px_rgba(0,0,0,0.55)] animate-slideInLeft">
             {sidebarBody(false, () => setMobileNavOpen(false))}
           </aside>
         </div>, document.body)}
