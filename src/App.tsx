@@ -565,6 +565,39 @@ export default function App() {
     navigateTo('success');
   };
 
+  // Dev-only preview: opening /?demo-success=1 while signed in renders the
+  // success card with a sample order, so the design can be reviewed without
+  // running a real payment. `import.meta.env.DEV` is false in production
+  // builds, so this block is dead-code eliminated and never ships.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    if (new URLSearchParams(window.location.search).get('demo-success') !== '1') return;
+    if (!currentUserRef.current && !isAdminLoggedInRef.current) return;
+    setLastOrder({
+      id: 'demo',
+      orderId: 'ORD-482913',
+      productId: 'demo',
+      productName: 'GameEsp',
+      durationId: 'demo-duration',
+      durationName: '30 Days',
+      originalPrice: 150,
+      discountAmount: 0,
+      finalAmount: 150,
+      couponCode: null,
+      licenseKey: 'GP-7F2K-9QX4-M1TB-88ZR',
+      licenseKeys: ['GP-7F2K-9QX4-M1TB-88ZR'],
+      paymentId: 'pay_Qx71Lm09AbCd',
+      status: 'paid',
+      orderType: 'purchase',
+      emailDeliveryStatus: 'sent',
+      customerEmail: 'demo@example.com',
+      source: 'balance',
+      createdAt: Date.now()
+    });
+    currentSectionRef.current = 'success';
+    setCurrentSection('success');
+  }, []);
+
   // The Android APK is admin-only: the store panel never renders there, so no
   // app-side panel toggles exist. Website visibility is controlled by the editor.
   // Auth page (Sign In / Create Account). OFF = the Store is public and

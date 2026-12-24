@@ -613,7 +613,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           setFamCheckout(null);
           setFamStatusText('');
           setIsProcessing(false);
-          celebrate({ options: { particleCount: 80, spread: 80, origin: { y: 0.55 } } });
+          // No confetti: the success card that opens next is a calm receipt.
           advanceCheckoutOrderId();
           onOrderSuccess(payload.order as Order);
           return;

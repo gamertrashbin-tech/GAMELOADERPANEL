@@ -1,20 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  CheckCircle2, 
-  Copy, 
-  Check, 
-  Eye, 
-  EyeOff, 
-  Download, 
-  ArrowLeft, 
-  ShieldCheck, 
-  Smartphone, 
+import {
+  Copy,
+  Check,
+  Eye,
+  EyeOff,
+  Download,
+  ArrowLeft,
   FileText,
   Key,
-  ExternalLink,
-  Zap
+  ExternalLink
 } from 'lucide-react';
-import { celebrate, clearCelebration } from '../lib/celebrate';
 import { motion, AnimatePresence } from 'motion/react';
 import { Order, ApkDownloadLink } from '../types';
 import { downloadInvoiceTxt } from '../lib/invoice';
@@ -44,9 +39,10 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
   const [showKey, setShowKey] = useState<boolean>(true);
   const apiKeys = order.licenseKeys?.filter(Boolean) ?? [];
   const deliveredKeys = apiKeys.length ? apiKeys : (order.licenseKey ? [order.licenseKey] : []);
+  const isPrebooking = order.orderType === 'prebooking';
 
   // Lock the background page while the purchase/pre-booking success card is open.
-  // Only the inner success-card content area is allowed to scroll, matching the Trial Success modal.
+  // Only the inner success-card content area is allowed to scroll.
   useEffect(() => {
     const previousBodyOverflow = document.body.style.overflow;
     const previousBodyTouchAction = document.body.style.touchAction;
@@ -66,21 +62,8 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     };
   }, []);
 
-  // Fire celebratory confetti cannons on mount! Colored by the shared site
-  // palette (blue → violet) and guaranteed to tear down: the cleanup both
-  // cancels pending bursts and resets the canvas so a paused animation
-  // (backgrounded tab) can never leave particles frozen on the next screen.
-  useEffect(() => {
-    celebrate(
-      // Main Center Cannon
-      { delay: 0, options: { particleCount: 80, spread: 80, origin: { y: 0.55 } } },
-      // Delayed side burst left
-      { delay: 250, options: { particleCount: 50, angle: 60, spread: 55, origin: { x: 0 } } },
-      // Delayed side burst right
-      { delay: 400, options: { particleCount: 50, angle: 120, spread: 55, origin: { x: 1 } } }
-    );
-    return clearCelebration;
-  }, []);
+  // NOTE: no confetti here on purpose — this card is a calm, printed-receipt
+  // moment. The only motion is the check ring drawing itself and the stamp.
 
   const handleCopyKey = () => {
     if (!deliveredKeys.length) return;
@@ -117,177 +100,244 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 animate-fadeIn">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        className="flex flex-col w-full h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))] bg-[#0b101c] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/70 text-center relative overflow-hidden"
+  /* One printed-receipt line: LABEL ······· value. The dotted leader fills the
+     gap the way a bill printer draws it, so rows align without a table. */
+  const receiptRow = (
+    label: string,
+    value: React.ReactNode,
+    opts: { strong?: boolean; accent?: boolean } = {}
+  ) => (
+    <div className={`flex items-baseline gap-2.5 ${opts.strong ? 'mt-0.5 border-t border-dashed border-white/15 pt-3' : ''}`}>
+      <span className={`shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] ${opts.strong ? 'text-slate-400' : 'text-slate-500'}`}>
+        {label}
+      </span>
+      <span className="flex-1 mb-1 border-b border-dotted border-white/20" aria-hidden="true" />
+      <span
+        className={`shrink-0 max-w-[58%] truncate text-right font-mono tabular-nums ${
+          opts.strong
+            ? 'text-sm font-black text-emerald-400'
+            : opts.accent
+              ? 'text-xs font-bold text-emerald-400'
+              : 'text-xs font-bold text-white'
+        }`}
       >
+        {value}
+      </span>
+    </div>
+  );
 
-        {/* Header zone — flat, hairline bottom border (no glow, no ripples) */}
-        <div className="shrink-0 px-6 sm:px-10 pt-6 sm:pt-8 pb-5 border-b border-white/[0.06]">
-          <motion.div 
-            initial={{ scale: 0, rotate: -45 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', damping: 12, stiffness: 200, delay: 0.15 }}
-            className="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto mb-5"
+  const title = isPrebooking
+    ? 'Pre-Booking Confirmed'
+    : deliveredKeys.length > 1
+      ? 'License Keys Issued'
+      : 'License Key Issued';
+
+  const subtitle = isPrebooking
+    ? 'Your full payment has been received. Your reservation is secured for the release date below.'
+    : 'Payment received. Your license key is live — copy it below and start using it right away.';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 animate-fadeIn">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', damping: 26, stiffness: 240 }}
+        className="flex flex-col w-full max-w-md h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))] bg-[#0b101c] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/70 relative overflow-hidden"
+      >
+        {/* ------------------------------------------------------------------
+            Masthead — printed receipt header: shop name, document type, the
+            drawing check ring and a stamp that presses in afterwards.
+            ------------------------------------------------------------------ */}
+        <div className="relative shrink-0 px-6 sm:px-8 pt-6 pb-6">
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.24em] text-slate-500">
+            <span className="text-slate-300">Game Panel</span>
+            <span>{isPrebooking ? 'Reservation' : 'Receipt'}</span>
+          </div>
+
+          {/* Stamp — presses in after the ring finishes drawing */}
+          <div
+            aria-hidden="true"
+            style={{ transform: 'rotate(-12deg)' }}
+            className="animate-stampIn pointer-events-none absolute right-4 sm:right-6 top-14 select-none"
           >
-            <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
-          </motion.div>
+            <div className="rounded-md border-[3px] border-double border-violet-500/60 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.28em] text-violet-400">
+              {isPrebooking ? 'Secured' : 'Paid'}
+            </div>
+          </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-        >
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[10px] font-bold uppercase tracking-[0.14em] mb-3">
-            <Zap className="w-3.5 h-3.5" />
-            {order.orderType === 'prebooking' ? 'Pre-Booking Confirmed' : 'Payment Confirmed'}
-          </span>
+          <svg viewBox="0 0 64 64" className="mx-auto mt-5 h-16 w-16" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" strokeWidth="3" className="fill-none stroke-emerald-500/20" />
+            <circle
+              cx="32"
+              cy="32"
+              r="27"
+              strokeWidth="3"
+              strokeLinecap="round"
+              transform="rotate(-90 32 32)"
+              className="animate-drawRing fill-none stroke-emerald-500"
+            />
+            <path
+              d="M20 33 L28.5 41.5 L44 25"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="animate-drawCheck fill-none stroke-emerald-500"
+            />
+          </svg>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            {order.orderType === 'prebooking' ? 'Your Pre-Booking Is Confirmed!' : deliveredKeys.length > 1 ? 'License Keys Issued!' : 'License Key Issued!'}
-          </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-            {order.orderType === 'prebooking' ? 'Your full payment has been received. Your reservation is secured for the release date below.' : 'Thank you for your purchase. Your digital license key is active and ready below.'}
-          </p>
-        </motion.div>
+          <div className="mt-4 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-softPulse" />
+              {isPrebooking ? 'Reservation Confirmed' : 'Payment Confirmed'}
+            </span>
+
+            <h1 className="mt-3 text-2xl font-black leading-tight tracking-tight text-white sm:text-[28px]">
+              {title}
+            </h1>
+            <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-slate-400 sm:text-[13px]">
+              {subtitle}
+            </p>
+          </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 sm:px-10 pb-5 text-center" style={{ scrollbarGutter: 'stable' }}>
+        {/* Perforation — dashed tear line with a punched label */}
+        <div className="relative shrink-0">
+          <div className="border-t border-dashed border-white/20" />
+          <span className="absolute left-1/2 -top-2.5 -translate-x-1/2 bg-[#0b101c] px-3 text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">
+            {isPrebooking ? 'Reservation Details' : 'Order Details'}
+          </span>
+        </div>
 
-        {order.orderType === 'prebooking' ? (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="my-6 bg-[#080c15] border border-white/[0.08] rounded-xl p-5 text-left space-y-3">
-            <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400">Booking ID</span><span className="font-mono font-bold text-white tabular-nums">{order.bookingId || order.orderId}</span></div>
-            <div className="flex items-center justify-between border-t border-white/[0.05] pt-3"><span className="text-[11px] text-slate-400">Status</span><span className="text-[11px] font-bold text-emerald-400 uppercase">{order.bookingStatus || 'confirmed'}</span></div>
-            <div className="flex items-center justify-between border-t border-white/[0.05] pt-3"><span className="text-[11px] text-slate-400">Release Date</span><span className="text-[11px] font-bold text-white">{order.releaseDate ? new Date(order.releaseDate).toLocaleString() : 'To be announced'}</span></div>
-            <p className="text-[11px] text-slate-500 border-t border-white/[0.05] pt-3">Keep your Booking ID safe. Use Track Order to check your pre-booking status anytime.</p>
-          </motion.div>
-        ) : (
-                  <motion.div 
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="my-6 bg-[#080c15] border border-white/[0.08] rounded-xl p-5 relative group"
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 sm:px-8 pt-6 pb-5 text-left"
+          style={{ scrollbarGutter: 'stable' }}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em] mb-3">
-            <span className="flex items-center gap-1.5 text-emerald-400">
-              <Key className="w-3.5 h-3.5" /> {deliveredKeys.length > 1 ? `${deliveredKeys.length} License Keys` : 'License Key'}
-            </span>
-            <button
-              onClick={() => setShowKey(!showKey)}
-              className="text-slate-400 hover:text-white text-[10px] tracking-[0.14em] flex items-center gap-1 transition-colors"
+          {/* License key vault — dashed inset, reveal/hide, one-tap copy */}
+          {!isPrebooking && deliveredKeys.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="relative bg-[#080c15] p-4 rounded-xl border border-white/[0.08]"
             >
-              {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              {showKey ? 'Hide' : 'Reveal'}
-            </button>
-          </div>
+              <div className="mb-3 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">
+                  <Key className="h-3.5 w-3.5" />
+                  {deliveredKeys.length > 1 ? `${deliveredKeys.length} License Keys` : 'License Key'}
+                </span>
+                <button
+                  onClick={() => setShowKey(!showKey)}
+                  className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 transition-colors hover:text-white"
+                >
+                  {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {showKey ? 'Hide' : 'Reveal'}
+                </button>
+              </div>
 
-          <div className="bg-[#0b101c] rounded-lg p-4 border border-white/[0.06] flex items-center justify-between gap-3 overflow-x-auto relative">
-            <div className="min-w-0 flex-1 space-y-2 text-left">
-              {deliveredKeys.map((key, index) => <code key={`${key}-${index}`} className={`font-mono text-sm sm:text-base font-semibold text-emerald-400 tracking-wide whitespace-nowrap overflow-hidden text-ellipsis block transition-all duration-300 ${showKey ? 'select-all' : 'blur-md select-none pointer-events-none opacity-60'}`}>{deliveredKeys.length > 1 ? `${index + 1}. ${key}` : key}</code>)}
-            </div>
+              <div className="rounded-lg border border-dashed border-white/20 bg-[#0b101c] px-3.5 py-3.5">
+                <div className="space-y-2 overflow-x-auto">
+                  {deliveredKeys.map((key, index) => (
+                    <code
+                      key={`${key}-${index}`}
+                      className={`block font-mono text-sm font-semibold tracking-wide text-emerald-400 whitespace-nowrap overflow-hidden text-ellipsis transition-all duration-300 ${
+                        showKey ? 'select-all' : 'blur-md select-none pointer-events-none opacity-60'
+                      }`}
+                    >
+                      {deliveredKeys.length > 1 ? `${index + 1}. ${key}` : key}
+                    </code>
+                  ))}
+                </div>
+              </div>
 
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={handleCopyKey}
-              className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors border ${
-                copied
-                  ? 'bg-emerald-500 border-emerald-500 text-white'
-                  : 'bg-white/[0.06] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.1]'
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                onClick={handleCopyKey}
+                className={`mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold transition-colors border ${
+                  copied
+                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                    : 'bg-white/[0.04] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.08]'
+                }`}
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? 'Copied to clipboard' : deliveredKeys.length > 1 ? 'Copy All Keys' : 'Copy Key'}</span>
+              </motion.button>
+
+              <AnimatePresence>
+                {copied && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.92 }}
+                    className="absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white"
+                  >
+                    <Check className="h-3 w-3 stroke-[3]" /> Copied
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          )}
+
+          {/* Order receipt — dotted-leader rows, total stamped at the bottom */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28 }}
+            className="mt-4 bg-[#080c15] p-4 rounded-xl border border-white/[0.08] space-y-2.5"
+          >
+            {isPrebooking ? (
+              <>
+                {receiptRow('Booking ID', order.bookingId || order.orderId)}
+                {receiptRow('Status', String(order.bookingStatus || 'confirmed').toUpperCase(), { accent: true })}
+                {receiptRow(
+                  'Release Date',
+                  order.releaseDate ? new Date(order.releaseDate).toLocaleString() : 'To be announced'
+                )}
+                {receiptRow('Amount Paid', `₹${order.finalAmount}`, { strong: true })}
+              </>
+            ) : (
+              <>
+                {receiptRow('Order ID', order.orderId)}
+                {receiptRow('Payment ID', order.paymentId || '—')}
+                {receiptRow('Product', order.productName)}
+                {receiptRow('Duration', order.durationName)}
+                {order.couponCode && (
+                  receiptRow('Coupon', `${order.couponCode} (-₹${order.discountAmount})`, { accent: true })
+                )}
+                {receiptRow('Amount Paid', `₹${order.finalAmount}`, { strong: true })}
+              </>
+            )}
+            <p className="pt-1 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
+              Keep your ID · Track it anytime
+            </p>
+          </motion.div>
+
+          {order.emailDeliveryStatus && (
+            <div
+              className={`mt-4 rounded-xl border px-4 py-3 text-left text-xs ${
+                order.emailDeliveryStatus === 'sent'
+                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200'
+                  : order.emailDeliveryStatus === 'failed'
+                    ? 'border-amber-500/25 bg-amber-500/10 text-amber-100'
+                    : 'border-cyan-500/25 bg-cyan-500/10 text-cyan-100'
               }`}
             >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? 'Copied!' : deliveredKeys.length > 1 ? 'Copy All' : 'Copy'}</span>
-            </motion.button>
-          </div>
-
-          {/* Copy Floating Toast Notification */}
-          <AnimatePresence>
-            {copied && (
-              <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.9 }}
-                className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[11px] font-bold px-3 py-1 rounded-md flex items-center gap-1"
-              >
-                <Check className="w-3 h-3 stroke-[3]" /> Copied to Clipboard!
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-
-
-        )}
-
-        {order.orderType !== 'prebooking' && order.emailDeliveryStatus && (
-          <div className={`mb-5 rounded-xl border px-4 py-3 text-left text-xs ${
-            order.emailDeliveryStatus === 'sent'
-              ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200'
-              : order.emailDeliveryStatus === 'failed'
-                ? 'border-amber-500/25 bg-amber-500/10 text-amber-100'
-                : 'border-cyan-500/25 bg-cyan-500/10 text-cyan-100'
-          }`}>
-            {order.emailDeliveryStatus === 'sent'
-              ? `License key email sent to ${order.customerEmail}.`
-              : order.emailDeliveryStatus === 'failed'
-                ? 'License email could not be sent. Your key is still available above to copy.'
-                : 'Sending your license key to email…'}
-          </div>
-        )}
-
-        {/* Order Details — flat hairline rows */}
-        <motion.div 
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
-          className="bg-[#080c15] rounded-xl p-5 border border-white/[0.08] text-left text-xs mb-6 divide-y divide-white/[0.05]"
-        >
-          <div className="flex items-center justify-between gap-4 pb-3">
-            <span className="text-[11px] text-slate-400">Order Reference</span>
-            <span className="text-white font-mono font-bold tabular-nums truncate" title="Use this Order ID in Track Order">{order.orderId}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 py-3">
-            <span className="text-[11px] text-slate-400">Payment ID</span>
-            <span className="text-slate-300 font-mono truncate">{order.paymentId}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 py-3">
-            <span className="text-[11px] text-slate-400">Product</span>
-            <span className="text-white font-semibold truncate">{order.productName}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 py-3">
-            <span className="text-[11px] text-slate-400">Duration</span>
-            <span className="text-white font-semibold truncate">{order.durationName}</span>
-          </div>
-
-          {order.couponCode && (
-            <div className="flex items-center justify-between gap-4 py-3">
-              <span className="text-[11px] text-slate-400">Coupon</span>
-              <span className="text-emerald-400 font-mono font-bold truncate">{order.couponCode} (-₹{order.discountAmount})</span>
+              {order.emailDeliveryStatus === 'sent'
+                ? `License key email sent to ${order.customerEmail}.`
+                : order.emailDeliveryStatus === 'failed'
+                  ? 'License email could not be sent. Your key is still available above to copy.'
+                  : 'Sending your license key to email…'}
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-4 pt-3">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Amount Paid</span>
-            <span className="text-emerald-400 font-mono font-black text-sm tabular-nums">₹{order.finalAmount}</span>
-          </div>
-        </motion.div>
-
-        {/* Product APK Download Links - hidden on pre-booking confirmation; released APKs are available via Track Order */}
-        {order.orderType !== 'prebooking' && apkLinks.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.55 }}
-            className="mb-6 p-5 rounded-xl bg-[#080c15] border border-white/[0.08] text-left"
-          >
-            <div className="mb-4">
-              <div className="flex items-center gap-3">
+          {/* Product APK Download Links - hidden on pre-booking confirmation; released APKs are available via Track Order */}
+          {!isPrebooking && apkLinks.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.36 }}
+              className="mt-4 p-4 rounded-xl bg-[#080c15] border border-white/[0.08]"
+            >
+              <div className="mb-4 flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-[#0b101c] border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
                   <img src={productLogoUrl || '/logo.jpg'} alt={`${order.productName} Logo`} className="w-full h-full object-cover" />
                 </div>
@@ -296,61 +346,63 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
                   <p className="text-xs text-slate-400 mt-1">Download the APK version you need for your purchased product.</p>
                 </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              {apkLinks.map((link) => (
-                <div key={link.id} className="flex flex-col gap-2.5 rounded-lg bg-[#0b101c] border border-white/[0.06] p-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-col items-start gap-1">
-                      <span className="text-xs font-bold text-white break-words">{link.name}</span>
-                      {link.version && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">{link.version}</span>}
+              <div className="space-y-2">
+                {apkLinks.map((link) => (
+                  <div key={link.id} className="flex flex-col gap-2.5 rounded-lg bg-[#0b101c] border border-white/[0.06] p-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="text-xs font-bold text-white break-words">{link.name}</span>
+                        {link.version && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">{link.version}</span>}
+                      </div>
                     </div>
+                    <a href={link.url} target="_blank" rel="noreferrer" className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors">
+                      <Download className="w-4 h-4" /> Download APK
+                    </a>
                   </div>
-                  <a href={link.url} target="_blank" rel="noreferrer" className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors">
-                    <Download className="w-4 h-4" /> Download APK
-                  </a>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
+                ))}
+              </div>
+            </motion.div>
+          )}
 
-        {setupChannelUrl.trim() && (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="mb-6">
-            <a href={setupChannelUrl.trim()} target="_blank" rel="noopener noreferrer" className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors">
-              <ExternalLink className="w-4 h-4" /> Setup Guide
-            </a>
-          </motion.div>
-        )}
-
+          {setupChannelUrl.trim() && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.42 }}
+              className="mt-4"
+            >
+              <a href={setupChannelUrl.trim()} target="_blank" rel="noopener noreferrer" className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-slate-300 hover:text-white font-bold text-xs transition-colors">
+                <ExternalLink className="w-4 h-4 text-emerald-400" /> Setup Guide
+              </a>
+            </motion.div>
+          )}
         </div>
 
         {/* Fixed Action Buttons */}
-        <div className="shrink-0 border-t border-white/[0.06] px-6 sm:px-10 py-3">
-        <motion.div 
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65 }}
-          className="flex flex-col sm:flex-row gap-3"
-        >
-          <button
-            onClick={() => downloadInvoiceTxt(order)}
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.08] font-bold text-xs transition-colors active:scale-95"
+        <div className="shrink-0 border-t border-white/[0.06] px-6 sm:px-8 py-3.5 bg-[#0b101c]">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.48 }}
+            className="flex flex-col sm:flex-row gap-2.5"
           >
-            <FileText className="w-4 h-4 text-emerald-400" />
-            <span>Download Invoice TXT</span>
-          </button>
+            <button
+              onClick={() => downloadInvoiceTxt(order)}
+              className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.08] font-bold text-xs transition-colors active:scale-95"
+            >
+              <FileText className="w-4 h-4 text-emerald-400" />
+              <span>Download Invoice TXT</span>
+            </button>
 
-          <button
-            onClick={onReturnHome}
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-95"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Buy Another Key</span>
-          </button>
-        </motion.div>
+            <button
+              onClick={onReturnHome}
+              className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-95"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Buy Another Key</span>
+            </button>
+          </motion.div>
         </div>
-
       </motion.div>
     </div>
   );
