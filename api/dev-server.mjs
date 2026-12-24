@@ -17,6 +17,7 @@ import sendQr from './send-qr.js';
 import openUpi from './open-upi.js';
 import telegramWebhook from './telegram-webhook.js';
 import telegramConnect from './telegram-connect.js';
+import ticketBot from './ticket-bot.js';
 
 const PORT = Number(process.env.API_PORT || 8787);
 const app = express();
@@ -41,6 +42,7 @@ mount('/api/send-qr', sendQr);
 mount('/api/open-upi', openUpi);
 mount('/api/telegram-webhook', telegramWebhook);
 mount('/api/telegram-connect', telegramConnect);
+mount('/api/ticket-bot', ticketBot);
 
 app.listen(PORT, () => {
   console.log(`[api] dev API server listening on http://localhost:${PORT}`);

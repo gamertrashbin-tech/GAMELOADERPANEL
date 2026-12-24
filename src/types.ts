@@ -262,3 +262,24 @@ export interface StockSummary {
   active: number;
   used: number;
 }
+
+/** A user's "please restock this plan" request (Generate page / store).
+    Saved under tickets/{id}; the admin Tickets tab lists every one of them
+    and the ticket bot is notified separately — the bot is never named
+    anywhere the user can see. */
+export interface StockTicket {
+  /** TKT-xxxxxx — shown to the user as their reference. */
+  id: string;
+  productId: string;
+  productName: string;
+  durationId?: string;
+  durationName?: string;
+  /** RTDB key of the signed-in wallet user who sent the request. */
+  userKey: string;
+  username: string;
+  /** Optional free-text note, capped client-side at 500 chars. */
+  message?: string;
+  status: 'open' | 'resolved';
+  createdAt: number;
+  resolvedAt?: number;
+}

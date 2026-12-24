@@ -11,9 +11,13 @@ import {
   Boxes,
   Sparkles,
   ArrowRight,
+  Ticket,
 } from 'lucide-react';
 import { AppUser } from '../lib/auth';
-import { Duration, LicenseKey, Order, Price, Product } from '../types';
+import { Duration, LicenseKey, Order, Price, Product, StockTicket } from '../types';
+import { DarkPicker } from './DarkPicker';
+import { StockRequestForm } from './StockRequestForm';
+import { subscribeToUserTickets } from '../lib/tickets';
 
 interface GenerateKeyPageProps {
   products: Product[];
@@ -49,6 +53,10 @@ export function GenerateKeyPage({
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<ResultState>({ kind: 'idle' });
   const [copied, setCopied] = useState(false);
+
+  // This user's stock requests — shown in "My Stock Requests" below.
+  const [tickets, setTickets] = useState<StockTicket[]>([]);
+  useEffect(() => subscribeToUserTickets(currentUser.key, setTickets), [currentUser.key]);
 
   // Products that have at least one duration + price and stock available.
   const sellableProducts = useMemo(() => products.filter((product) => {
@@ -196,36 +204,32 @@ export function GenerateKeyPage({
             {/* Product */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
-                <Package className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Product
+                Product
               </label>
-              <select
+              <DarkPicker
                 value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-                className="w-full bg-[#080c15] border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500"
-              >
-                <option value="">Select product</option>
-                {sellableProducts.map((product) => (
-                  <option key={product.id} value={product.id}>{product.name}</option>
-                ))}
-              </select>
+                placeholder="Select product"
+                options={sellableProducts.map((product) => ({ value: product.id, label: product.name }))}
+                icon={<Package className="w-4 h-4" />}
+                iconAlign="left"
+                onChange={setProductId}
+              />
             </div>
 
             {/* Duration */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
-                <Clock className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Duration
+                Duration
               </label>
-              <select
+              <DarkPicker
                 value={durationId}
-                onChange={(e) => setDurationId(e.target.value)}
+                placeholder={productDurations.length ? 'Select duration' : 'Select a product first'}
                 disabled={!productDurations.length}
-                className="w-full bg-[#080c15] border border-white/10 text-white text-sm rounded-xl px-4 py-3.5 outline-none focus:border-emerald-500 disabled:opacity-50"
-              >
-                <option value="">{productDurations.length ? 'Select duration' : 'Select a product first'}</option>
-                {productDurations.map((duration) => (
-                  <option key={duration.id} value={duration.id}>{duration.name}</option>
-                ))}
-              </select>
+                options={productDurations.map((duration) => ({ value: duration.id, label: duration.name }))}
+                icon={<Clock className="w-4 h-4" />}
+                iconAlign="left"
+                onChange={setDurationId}
+              />
             </div>
           </div>
 
@@ -272,6 +276,22 @@ export function GenerateKeyPage({
             <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3.5">
               <Boxes className="w-4 h-4 shrink-0 text-amber-400" />
               <p className="text-xs font-bold text-amber-300">Out of stock for this duration — choose another plan or check back later.</p>
+            </div>
+          )}
+
+          {/* Request Stock — only while the selected plan has no keys left.
+              The user picks the product + plan and sends a ticket; the
+              confirmation never names the bot that delivers it. */}
+          {durationId && stockCount === 0 && (
+            <div className="mt-4">
+              <StockRequestForm
+                products={sellableProducts}
+                durations={durations}
+                defaultProductId={productId}
+                defaultDurationId={durationId}
+                userKey={currentUser.key}
+                username={currentUser.username}
+              />
             </div>
           )}
 
@@ -397,6 +417,45 @@ export function GenerateKeyPage({
             ))}
           </div>
         </div>
+
+        {/* My stock requests — live status of every restock ticket sent */}
+        {tickets.length > 0 && (
+          <div className="mt-8 border border-white/[0.08] bg-[#0b101c] rounded-2xl overflow-hidden">
+            <div className="px-5 sm:px-6 py-4 border-b border-white/[0.06] flex items-center gap-2.5">
+              <Ticket className="w-4 h-4 text-violet-400 shrink-0" />
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">My Stock Requests</h3>
+              <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono tabular-nums">
+                {tickets.filter(t => t.status === 'open').length} open / {tickets.length} total
+              </span>
+            </div>
+            <div className="max-h-80 overflow-y-auto no-scrollbar divide-y divide-white/[0.05]">
+              {tickets.map((ticket) => (
+                <div key={ticket.id} className="px-5 sm:px-6 py-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-white">{ticket.id}</span>
+                    <span
+                      className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border ${
+                        ticket.status === 'resolved'
+                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                          : 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                      }`}
+                    >
+                      {ticket.status === 'resolved' ? 'Resolved' : 'Open'}
+                    </span>
+                    <span className="ml-auto text-[10px] text-slate-500 font-mono tabular-nums">{formatDate(ticket.createdAt)}</span>
+                  </div>
+                  <p className="mt-1.5 text-xs font-bold text-white">
+                    {ticket.productName}
+                    {ticket.durationName ? <span className="text-slate-500"> · {ticket.durationName}</span> : null}
+                  </p>
+                  {ticket.message && (
+                    <p className="mt-1 text-[11px] text-slate-400 break-words whitespace-pre-wrap">{ticket.message}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

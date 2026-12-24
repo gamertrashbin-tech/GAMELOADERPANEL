@@ -34,9 +34,10 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2 as CheckCircle2Icon
+  CheckCircle2 as CheckCircle2Icon,
+  Ticket
 } from 'lucide-react';
-import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder } from '../types';
+import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder, StockTicket } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
 import { AppUser, fetchUsers, usersFromData, setUserBlocked, deleteUserAccount, setUserBalance } from '../lib/auth';
 import { subscribeToPath } from '../lib/firebase';
@@ -81,9 +82,9 @@ interface AdminPortalProps {
 type AdminTabId =
   | 'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'balance'
   | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders'
-  | 'settings' | 'help' | 'admin-console' | 'website' | 'apk-links' | 'users';
+  | 'settings' | 'help' | 'tickets' | 'admin-console' | 'website' | 'apk-links' | 'users';
 
-type AdminNavCountKey = 'products' | 'keys' | 'trials' | 'coupons' | 'orders' | 'prebookings' | 'users';
+type AdminNavCountKey = 'products' | 'keys' | 'trials' | 'coupons' | 'orders' | 'prebookings' | 'users' | 'tickets';
 
 type AdminNavItem = {
   id: AdminTabId;
@@ -123,6 +124,7 @@ const ADMIN_NAV: { section: string; items: AdminNavItem[] }[] = [
     section: 'System',
     items: [
       { id: 'users', label: 'Users', icon: Users, countKey: 'users' },
+      { id: 'tickets', label: 'Tickets', icon: Ticket, countKey: 'tickets' },
       { id: 'settings', label: 'Settings', icon: SettingsIcon },
       { id: 'help', label: 'Help', icon: HelpCircle },
       { id: 'admin-console', label: 'Admin Console', icon: ShieldCheck },
@@ -549,6 +551,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [telegramAdminIdInput, setTelegramAdminIdInput] = useState(settings.telegramAdminId ?? '');
   const [helpSavedMsg, setHelpSavedMsg] = useState(false);
   const [savingHelp, setSavingHelp] = useState(false);
+  // Help tab — dedicated Ticket Bot for stock requests. Fully separate from
+  // the welcome/QR bot; no user-facing screen ever names it.
+  const [ticketBotTokenInput, setTicketBotTokenInput] = useState('');
+  const [ticketBotChatInput, setTicketBotChatInput] = useState('');
+  const [ticketBotCfg, setTicketBotCfg] = useState<{ botToken?: string; adminChatId?: number | string; botUsername?: string }>({});
+  const [detectingChat, setDetectingChat] = useState(false);
+  const [ticketBotMsg, setTicketBotMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // First-snapshot guard: the inputs are seeded exactly once so a live
+  // update can never clobber a token the admin is busy typing in.
+  const ticketBotLoadedRef = React.useRef(false);
+  // Tickets tab — every stock request users have sent (live from Firebase).
+  const [stockTickets, setStockTickets] = useState<StockTicket[]>([]);
+  const [ticketFilter, setTicketFilter] = useState<'all' | 'open' | 'resolved'>('all');
   const [websiteLogoUrl, setWebsiteLogoUrl] = useState(settings.websiteLogoUrl ?? '/logo.jpg');
   const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Game Panel');
   const [freeTrialEnabled, setFreeTrialEnabled] = useState(settings.freeTrialEnabled !== false);
@@ -1273,6 +1288,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       });
       await setData('settings/setup', { channelUrl: setupChannelUrlSetting.trim() });
 
+      // Ticket bot lives in its own node so this save never touches the
+      // welcome bot's config. Skipped until the first snapshot has arrived —
+      // otherwise a save before Firebase answers would wipe a saved token.
+      // An empty chat id removes the key (null).
+      if (ticketBotLoadedRef.current) {
+        const chatIdRaw = ticketBotChatInput.trim().replace(/\D/g, '');
+        await updateData('settings/ticketBot', {
+          botToken: ticketBotTokenInput.trim(),
+          adminChatId: chatIdRaw ? Number(chatIdRaw) : null,
+        });
+      }
+
       setHelpSavedMsg(true);
       setTimeout(() => setHelpSavedMsg(false), 3000);
 
@@ -1285,6 +1312,74 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setSavingHelp(false);
     }
   };
+
+  /* -------------------------------------------------------------------------
+     Ticket bot — ask Telegram which chat last messaged the ticket bot and
+     store that as the delivery target. The admin has to send the bot one
+     message first: Telegram only exposes a chat id once the bot has heard
+     from it. Works with a freshly pasted token (admin credentials checked
+     server-side) or the already-saved one.
+     ------------------------------------------------------------------------- */
+  const handleDetectTicketChat = async () => {
+    if (detectingChat) return;
+    setDetectingChat(true);
+    setTicketBotMsg(null);
+    try {
+      const response = await fetch('/api/ticket-bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'bind',
+          token: ticketBotTokenInput.trim(),
+          adminUser: settings.adminUsername,
+          adminPass: settings.adminPassword,
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok && payload.ok) {
+        setTicketBotChatInput(String(payload.chatId));
+        setTicketBotCfg(prev => ({ ...prev, botToken: ticketBotTokenInput.trim(), botUsername: payload.botUsername, adminChatId: payload.chatId }));
+        ticketBotLoadedRef.current = true;
+        setTicketBotMsg({ ok: true, text: `Connected to ${payload.chatLabel || 'your chat'} — stock requests will be delivered there.` });
+      } else if (payload.reason === 'no_message') {
+        setTicketBotMsg({ ok: false, text: 'No message found yet — open your ticket bot in Telegram, send it any message (e.g. /start), then press Detect again.' });
+      } else {
+        setTicketBotMsg({ ok: false, text: String(payload.error || 'Could not detect the chat. Please try again.') });
+      }
+    } catch {
+      setTicketBotMsg({ ok: false, text: 'Network error — please check your connection and try again.' });
+    } finally {
+      setDetectingChat(false);
+    }
+  };
+
+  /* -------------------------------------------------------------------------
+     Stock-request tickets + ticket bot config — subscribed for as long as
+     the admin session is open, so the sidebar badge shows the live open
+     count without the Tickets tab ever being opened.
+     ------------------------------------------------------------------------- */
+  useEffect(() => {
+    if (!isAdminLoggedIn) return;
+    const unsubTickets = subscribeToPath<Record<string, Omit<StockTicket, 'id'>>>('tickets', (data) => {
+      const list = data
+        ? Object.entries(data).map(([id, value]) => ({ ...value, id } as StockTicket))
+        : [];
+      list.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      setStockTickets(list);
+    });
+    const unsubTicketBot = subscribeToPath<{ botToken?: string; adminChatId?: number | string; botUsername?: string }>('settings/ticketBot', (cfg) => {
+      setTicketBotCfg(cfg || {});
+      if (!ticketBotLoadedRef.current) {
+        ticketBotLoadedRef.current = true;
+        setTicketBotTokenInput(String(cfg?.botToken || ''));
+        setTicketBotChatInput(cfg?.adminChatId ? String(cfg.adminChatId) : '');
+      }
+    });
+    return () => {
+      unsubTickets();
+      unsubTicketBot();
+    };
+  }, [isAdminLoggedIn]);
 
   // ---- Website Editor auto-save -------------------------------------------
   // There is no Save button in the Website Editor: every toggle and field is
@@ -1446,7 +1541,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     coupons: coupons.length,
     orders: orders.length,
     prebookings: preBookings.length,
-    users: appUsers.length
+    users: appUsers.length,
+    // Badge = requests still waiting to be restocked.
+    tickets: stockTickets.filter(t => (t.status || 'open') === 'open').length
   };
 
   const formatNavCount = (n: number) => (n >= 100 ? '99+' : String(n));
@@ -3151,6 +3248,156 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       )}
 
       {/* TAB CONTENT: HELP — the Telegram contact the user menu opens */}
+      {/* TAB CONTENT: TICKETS */}
+      {activeTab === 'tickets' && (() => {
+        const openNow = (t: StockTicket) => (t.status || 'open') === 'open';
+        const filteredTickets = ticketFilter === 'all' ? stockTickets : stockTickets.filter(t => openNow(t) === (ticketFilter === 'open'));
+        const openTickets = stockTickets.filter(openNow).length;
+
+        const toggleTicketStatus = async (ticket: StockTicket) => {
+          try {
+            // null deletes resolvedAt in Firebase — a reopened ticket leaves
+            // no stale "resolved" timestamp behind.
+            await updateData(`tickets/${ticket.id}`, openNow(ticket)
+              ? { status: 'resolved', resolvedAt: Date.now() }
+              : { status: 'open', resolvedAt: null });
+          } catch (err: any) {
+            alert(`Ticket could not be updated. ${err?.message || 'Please check your connection.'}`);
+          }
+        };
+
+        const removeTicket = async (ticket: StockTicket) => {
+          if (!confirm(`Delete ticket ${ticket.id}? This cannot be undone.`)) return;
+          try {
+            await deleteData(`tickets/${ticket.id}`);
+          } catch (err: any) {
+            alert(`Ticket could not be deleted. ${err?.message || 'Please check your connection.'}`);
+          }
+        };
+
+        return (
+        <div className="space-y-4 max-w-3xl">
+          {/* Header tile — counts, bot status, filter chips */}
+          <div className="bg-white/5 border border-white/10 rounded-3xl p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <Ticket className="w-4 h-4 text-violet-400" />
+              <h3 className="text-base font-bold text-white">Stock Request Tickets</h3>
+              <span className="ml-auto text-[10px] font-black font-mono uppercase tracking-wider px-2 py-1 rounded-md border bg-amber-500/10 text-amber-300 border-amber-500/25">
+                {openTickets} open
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Requests users sent for out-of-stock plans. They are always listed here — even when the
+              Ticket Bot in <span className="text-slate-300 font-bold">Help</span> is not configured yet.
+            </p>
+
+            {(!ticketBotCfg.botToken || !ticketBotCfg.adminChatId) && (
+              <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+                <span className="flex-1 min-w-[200px] text-[11px] font-bold text-amber-300">
+                  Ticket bot delivery is not fully set up — configure it in Help so requests also reach your Telegram.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => selectTab('help')}
+                  className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-[10px] font-black uppercase tracking-wider transition-colors"
+                >
+                  Open Help
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              {(['all', 'open', 'resolved'] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setTicketFilter(filter)}
+                  className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors ${
+                    ticketFilter === filter
+                      ? 'bg-emerald-500 border-emerald-500 text-white'
+                      : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {filter} ({filter === 'all' ? stockTickets.length : stockTickets.filter(t => openNow(t) === (filter === 'open')).length})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Ticket list */}
+          <div className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden">
+            {filteredTickets.length === 0 ? (
+              <p className="p-8 text-center text-xs text-slate-500 font-semibold">
+                {stockTickets.length === 0
+                  ? 'No stock requests yet — users can send one from Generate Key or the store when a plan is sold out.'
+                  : `No ${ticketFilter} tickets right now.`}
+              </p>
+            ) : (
+              <div className="divide-y divide-white/5">
+                {filteredTickets.map((ticket) => {
+                  const resolved = !openNow(ticket);
+                  return (
+                    <div key={ticket.id} className="p-4 sm:p-5 flex flex-wrap items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-white">{ticket.id}</span>
+                          <span
+                            className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border ${
+                              resolved
+                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                                : 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                            }`}
+                          >
+                            {resolved ? 'Resolved' : 'Open'}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-mono tabular-nums">
+                            {new Date(Number(ticket.createdAt) || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-sm font-bold text-white">
+                          {ticket.productName}
+                          {ticket.durationName ? <span className="text-slate-500"> · {ticket.durationName}</span> : null}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          Requested by <span className="font-mono text-slate-300">{ticket.username || ticket.userKey}</span>
+                        </p>
+                        {ticket.message && (
+                          <p className="mt-2 text-xs text-slate-300 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-2 whitespace-pre-wrap break-words">
+                            {ticket.message}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleTicketStatus(ticket)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-colors ${
+                            resolved
+                              ? 'border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
+                              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {resolved ? 'Reopen' : 'Resolve'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeTicket(ticket)}
+                          title="Delete ticket"
+                          className="p-2 rounded-lg border border-white/10 text-slate-500 hover:text-rose-400 hover:border-rose-400/40 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+        );
+      })()}
+
       {activeTab === 'help' && (() => {
         const stripAt = (v?: string) => String(v || '').trim().replace(/^@+/, '');
         const adminHandle = stripAt(telegramAdminIdInput);
@@ -3231,6 +3478,70 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
               />
               <p className="mt-1 text-[11px] text-slate-500">Optional. Used only if it points at Telegram (t.me); otherwise the link falls back to t.me.</p>
+            </div>
+
+            {/* ---- Ticket Bot: dedicated delivery channel for stock requests ---- */}
+            <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
+              <div className="flex items-center gap-2">
+                <Ticket className="w-4 h-4 text-violet-400" />
+                <span className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">Ticket Bot — Stock Requests</span>
+              </div>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                A <span className="text-slate-300 font-bold">separate bot</span> that only delivers users' stock requests to you —
+                keep it distinct from the welcome/QR bot above. Users never see which bot is used. Create it with
+                @BotFather → New Bot, then paste its token here.
+              </p>
+
+              {ticketBotMsg && (
+                <div className={`p-3 rounded-xl border text-xs font-bold ${ticketBotMsg.ok ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-300'}`}>
+                  {ticketBotMsg.text}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Ticket Bot Token</label>
+                <input
+                  type="password"
+                  value={ticketBotTokenInput}
+                  onChange={(e) => setTicketBotTokenInput(e.target.value)}
+                  placeholder="987654321:AA..."
+                  className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Admin Chat ID</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={ticketBotChatInput}
+                    onChange={(e) => setTicketBotChatInput(e.target.value)}
+                    placeholder="e.g. 612345678"
+                    className="flex-1 min-w-0 bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDetectTicketChat}
+                    disabled={detectingChat || !ticketBotTokenInput.trim()}
+                    className="shrink-0 px-4 rounded-xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {detectingChat ? 'Detecting…' : 'Detect my chat'}
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Send the ticket bot one message in Telegram first (any text, e.g. <span className="font-mono">/start</span>), then press Detect —
+                  Telegram only reveals a chat id after the bot has heard from you.
+                </p>
+              </div>
+
+              <div className={`p-3 rounded-xl border text-[11px] font-bold ${ticketBotCfg.botToken && ticketBotCfg.adminChatId ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : ticketBotCfg.botToken ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' : 'bg-white/5 border-white/10 text-slate-400'}`}>
+                {!ticketBotCfg.botToken
+                  ? 'Not configured — stock requests are still saved in the Tickets tab, just not pushed to Telegram.'
+                  : !ticketBotCfg.adminChatId
+                    ? 'Token saved — detect your chat to start live delivery.'
+                    : `Ready — stock requests are delivered${ticketBotCfg.botUsername ? ` to ${ticketBotCfg.botUsername}` : ''} in your detected chat.`}
+              </div>
             </div>
 
             {/* Live preview of exactly what NEED HELP will open */}

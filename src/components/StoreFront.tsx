@@ -31,6 +31,7 @@ import { AppUser } from '../lib/auth';
 import { recordTrialActivation } from '../lib/firebase';
 import { StoreSkeleton } from './StoreSkeleton';
 import { DarkPicker } from './DarkPicker';
+import { StockRequestForm } from './StockRequestForm';
 
 interface StoreFrontProps {
   products: Product[];
@@ -368,6 +369,12 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     const d=Math.floor(diff/86400000), h=Math.floor(diff%86400000/3600000), m=Math.floor(diff%3600000/60000);
     return `${d}d ${h}h ${m}m`;
   })() : 'No closing date';
+  // Any unused key for the selected plan? Users only ever see In Stock /
+  // Sold Out — the exact count stays admin-only. While a pre-booking window
+  // is open that path is the one offered, so the request row stays hidden.
+  const selectedHasStock = licenseKeys.some(k =>
+    k.productId === selectedProductId && k.durationId === selectedDurationId && !k.used && String(k.key || '').trim()
+  );
   const currentPrice = (isPreBooking && activePreBooking?.priceOverride != null) ? Number(activePreBooking.priceOverride) : normalPrice;
   const checkoutBasePrice = currentPrice;
 
@@ -925,6 +932,32 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                       icon={<Clock className="w-5 h-5" />}
                       onChange={setSelectedDurationId}
                     />
+
+                  {/* Sold out for this plan — offer a stock request instead of
+                      leaving the customer at a dead end. Signed-in users pick
+                      the product/plan and send a ticket (no bot ever named);
+                      guests only see the sold-out state. */}
+                  {selectedProductId && selectedDurationId && !selectedHasStock && !preBookingOpen && (
+                    <div className="mt-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border bg-rose-500/10 text-rose-300 border-rose-500/25">Sold Out</span>
+                        <span className="text-[11px] font-semibold text-slate-400">This plan has no keys right now.</span>
+                      </div>
+                      {currentUser ? (
+                        <StockRequestForm
+                          products={products}
+                          durations={durations}
+                          defaultProductId={selectedProductId}
+                          defaultDurationId={selectedDurationId}
+                          userKey={currentUser.key}
+                          username={currentUser.username}
+                          variant="inline"
+                        />
+                      ) : (
+                        <p className="text-[11px] text-slate-500">Check back later — this plan will be restocked soon.</p>
+                      )}
+                    </div>
+                  )}
 
                 </div>
               </div>
