@@ -239,11 +239,13 @@ export function GenerateKeyPage({
               <p className="text-lg font-mono font-semibold text-white tabular-nums mt-1">{keyPrice > 0 ? inr(keyPrice) : '—'}</p>
             </div>
             <div className="bg-[#0b101c] p-3.5 text-center">
-              {/* The exact stock count stays admin-only — users only see
-                  whether this plan can be fulfilled right now. */}
+              {/* The exact stock count stays admin-only and no "Sold Out"
+                  label is ever shown — an available plan reads "In Stock",
+                  anything else reads "—" and the Request Stock action below
+                  carries the rest. */}
               <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Availability</p>
-              <p className={`text-base font-black mt-1 ${stockCount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {!durationId ? '—' : stockCount > 0 ? 'In Stock' : 'Sold Out'}
+              <p className={`text-base font-black mt-1 ${durationId && stockCount > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                {durationId && stockCount > 0 ? 'In Stock' : '—'}
               </p>
             </div>
             <div className="bg-[#0b101c] p-3.5 text-center">

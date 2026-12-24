@@ -20,8 +20,9 @@ interface StockRequestFormProps {
  * "Request Stock" — the user picks the exact product + plan they need and
  * sends a ticket. The confirmation names the ticket id only: which bot (if
  * any) delivers it to the admin is an implementation detail the user UI
- * never mentions. One open ticket per product is enforced so the admin's
- * inbox (and the bot chat) can't be spammed.
+ * never mentions. One open ticket per PLAN (product + duration) is
+ * enforced so the admin's inbox (and the bot chat) can't be spammed —
+ * but a different duration of the same product can still be requested.
  */
 export const StockRequestForm: React.FC<StockRequestFormProps> = ({
   products,
@@ -64,8 +65,13 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
 
   const selectedProduct = products.find(p => p.id === productId) || null;
   const selectedDuration = durations.find(d => d.id === durationId) || null;
-  const openForProduct = tickets.find(t => t.status === 'open' && t.productId === productId) || null;
-  const canSend = Boolean(productId && durationId && !sending && !openForProduct);
+  // One open ticket per PLAN (product + duration). A different duration of
+  // the same product must still be requestable — only an exact repeat is
+  // blocked.
+  const openForPlan = tickets.find(
+    (t) => t.status === 'open' && t.productId === productId && (t.durationId || '') === (durationId || '')
+  ) || null;
+  const canSend = Boolean(productId && durationId && !sending && !openForPlan);
 
   const reset = () => {
     setProductId(defaultProductId);
@@ -129,9 +135,9 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
             <button
               type="button"
               onClick={reset}
-              className="mt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 hover:text-white transition-colors"
+              className="mt-3 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-white/15 bg-white/[0.06] text-white text-xs font-bold hover:bg-white/[0.1] hover:border-white/25 transition-colors active:scale-[0.99]"
             >
-              Send another request
+              <Send className="w-3.5 h-3.5" /> Send another request
             </button>
           </div>
         </div>
@@ -218,9 +224,9 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
         />
       </div>
 
-      {openForProduct && (
+      {openForPlan && (
         <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-[11px] font-bold text-amber-300">
-          Request <span className="font-mono">{openForProduct.id}</span> for this product is already open — we're on it.
+          Request <span className="font-mono">{openForPlan.id}</span> for this plan is already open — we're on it.
         </div>
       )}
 
