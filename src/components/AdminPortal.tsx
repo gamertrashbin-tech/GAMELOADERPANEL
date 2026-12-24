@@ -581,6 +581,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [webMenuTelegramEnabled, setWebMenuTelegramEnabled] = useState(settings.webMenuTelegramEnabled !== false);
   const [webMenuBalanceEnabled, setWebMenuBalanceEnabled] = useState(settings.webMenuBalanceEnabled !== false);
   const [webMenuGenerateEnabled, setWebMenuGenerateEnabled] = useState(settings.webMenuGenerateEnabled !== false);
+  // Request Stock (restock tickets) — hides the button on Generate Key + Store.
+  const [stockRequestEnabled, setStockRequestEnabled] = useState(settings.stockRequestEnabled !== false);
   const [showUserPanelOnWebsite, setShowUserPanelOnWebsite] = useState(settings.showUserPanelOnWebsite === true);
   const [showAdminPanelOnWebsite, setShowAdminPanelOnWebsite] = useState(settings.showAdminPanelOnWebsite !== false);
   const [navbarStoreText, setNavbarStoreText] = useState(settings.navbarStoreText ?? 'Store');
@@ -675,6 +677,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setWebMenuTelegramEnabled(settings.webMenuTelegramEnabled !== false);
     setWebMenuBalanceEnabled(settings.webMenuBalanceEnabled !== false);
     setWebMenuGenerateEnabled(settings.webMenuGenerateEnabled !== false);
+    setStockRequestEnabled(settings.stockRequestEnabled !== false);
     setShowUserPanelOnWebsite(settings.showUserPanelOnWebsite === true);
     setShowAdminPanelOnWebsite(settings.showAdminPanelOnWebsite !== false);
     setNavbarStoreText(settings.navbarStoreText ?? 'Store');
@@ -1403,6 +1406,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     webMenuTelegramEnabled,
     webMenuBalanceEnabled,
     webMenuGenerateEnabled,
+    stockRequestEnabled,
     navbarStoreText: navbarStoreText.trim(),
     navbarRulesText: navbarRulesText.trim(),
     navbarTrackText: navbarTrackText.trim(),
@@ -1461,6 +1465,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     couponEnabled, authPageEnabled, showUserPanelOnWebsite, showAdminPanelOnWebsite,
     webMenuStoreEnabled, webMenuRulesEnabled, webMenuTrackEnabled, webMenuFaqEnabled,
     webMenuSupportEnabled, webMenuTelegramEnabled, webMenuBalanceEnabled, webMenuGenerateEnabled,
+    stockRequestEnabled,
     navbarStoreText, navbarRulesText, navbarTrackText, navbarFaqText, navbarSupportText,
     navbarTelegramText, navbarAdminText, navbarMenuText, navbarCloseText, navbarTagline,
     navbarStoreDescription, navbarRulesDescription, navbarTrackDescription, navbarFaqDescription,
@@ -3062,6 +3067,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <button type="button" onClick={() => setWebMenuGenerateEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuGenerateEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Generate Key</span><span className="text-[10px] font-black">{webMenuGenerateEnabled ? 'ON' : 'OFF'}</span></button>
               </div>
               <p className="text-[11px] text-slate-500">Logout stays visible always so signed-in users can always end their session (returns to the Auth page when it is enabled, or to the Store when it is disabled).</p>
+            </div>
+            <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
+              <div>
+                <h4 className="text-sm font-bold text-white">Request Stock (Restock Tickets)</h4>
+                <p className="mt-1 text-xs text-slate-400">ON — sold-out plans show a blue <b>Request Stock</b> button on Generate Key and in the Store, so users can ask you to restock a specific plan. OFF — the button disappears everywhere for users (existing tickets stay readable in Tickets / My Stock Requests) and new sends are refused by the server too. Changes save automatically.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStockRequestEnabled(enabled => !enabled)}
+                className={`flex items-center justify-between w-full rounded-xl border px-3 py-3 text-left transition ${stockRequestEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}
+              >
+                <span className="text-xs font-bold">Request Stock</span>
+                <span className="text-[10px] font-black">{stockRequestEnabled ? 'ON' : 'OFF'}</span>
+              </button>
             </div>
           </div>
           <div className={websiteSection === 'design' ? 'bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5' : 'hidden'}>

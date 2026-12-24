@@ -208,6 +208,9 @@ export interface Settings {
   webMenuFaqEnabled?: boolean;
   webMenuSupportEnabled?: boolean;
   webMenuTelegramEnabled?: boolean;
+  /** Request Stock (restock ticket) button on Generate Key + the Store.
+      OFF hides the option everywhere for users; admin can still read tickets. */
+  stockRequestEnabled?: boolean;
   /** Auth page (Sign In / Create Account). Disabled = guest checkout with an email field. */
   authPageEnabled?: boolean;
   navbarStoreText?: string;

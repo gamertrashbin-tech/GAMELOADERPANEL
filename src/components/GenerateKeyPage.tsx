@@ -27,6 +27,8 @@ interface GenerateKeyPageProps {
   currentUser: AppUser;
   onBalanceChanged: (balance: number) => void;
   onNavigate: (section: string) => void;
+  /** Admin switch for the Request Stock (restock ticket) button. */
+  stockRequestEnabled?: boolean;
 }
 
 type ResultState =
@@ -46,6 +48,7 @@ export function GenerateKeyPage({
   currentUser,
   onBalanceChanged,
   onNavigate,
+  stockRequestEnabled = true,
 }: GenerateKeyPageProps) {
   const [productId, setProductId] = useState('');
   const [durationId, setDurationId] = useState('');
@@ -277,7 +280,7 @@ export function GenerateKeyPage({
               confirmation never names the bot that delivers it. The
               Availability tile above already says "Sold Out", so no extra
               out-of-stock prose is shown here. */}
-          {durationId && stockCount === 0 && (
+          {stockRequestEnabled && durationId && stockCount === 0 && (
             <div className="mt-4">
               <StockRequestForm
                 products={sellableProducts}

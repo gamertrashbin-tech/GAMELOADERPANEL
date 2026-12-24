@@ -175,6 +175,13 @@ export default async function handler(request, response) {
       const user = await dbGet(`users/${userKey}`).catch(() => null);
       if (!user) return sendJson(response, 403, { ok: false, reason: 'unknown_user' });
 
+      // Admin's Request Stock switch (Admin → Website) turns the whole
+      // feature off: new tickets are refused here too, not just hidden.
+      const website = await dbGet('settings/website').catch(() => null);
+      if (website && website.stockRequestEnabled === false) {
+        return sendJson(response, 403, { ok: false, reason: 'feature_disabled' });
+      }
+
       return sendJson(response, 200, await handleSend(ticket));
     }
 

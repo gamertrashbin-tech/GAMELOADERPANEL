@@ -59,6 +59,8 @@ interface StoreFrontProps {
   freeTrialEnabled?: boolean;
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
+  /** Admin switch for the Request Stock (restock ticket) button. */
+  stockRequestEnabled?: boolean;
   /** Signed-in account username — attached to the order automatically when
    *  present. Checkout itself never asks for an email. */
   customerLabel?: string;
@@ -103,6 +105,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   freeTrialEnabled = true,
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
+  stockRequestEnabled = true,
   customerLabel = '',
   currentUser = null,
   onBalanceChanged,
@@ -939,7 +942,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                       guests only get a short note. No "Sold Out" label or
                       prose is shown — the Request Stock form is the only
                       signal. */}
-                  {selectedProductId && selectedDurationId && !selectedHasStock && !preBookingOpen && (
+                  {stockRequestEnabled && selectedProductId && selectedDurationId && !selectedHasStock && !preBookingOpen && (
                     <div className="mt-3">
                       {currentUser ? (
                         <StockRequestForm

@@ -151,11 +151,10 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
       <button
         type="button"
         onClick={() => { setOpen(true); setError(''); }}
-        className={`w-full group flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-white/[0.03] hover:bg-white/[0.06] hover:border-violet-400/50 text-slate-300 hover:text-white font-bold text-xs transition-colors ${isInline ? 'px-4 py-3' : 'px-4 py-3.5'}`}
+        className={`w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-[0.99] ${isInline ? 'px-4 py-3' : 'px-4 py-3.5'}`}
       >
-        <Ticket className="w-4 h-4 text-violet-400 shrink-0" />
+        <Ticket className="w-4 h-4 shrink-0" />
         <span>Request Stock</span>
-        <span className="text-slate-600 group-hover:text-violet-400">— tell us which plan to restock</span>
       </button>
     );
   }

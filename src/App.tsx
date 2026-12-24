@@ -342,6 +342,7 @@ export default function App() {
     freeTrialEnabled: true,
     redeemTrialCodeEnabled: true,
     couponEnabled: true,
+    stockRequestEnabled: true,
     showUserPanelOnWebsite: true,
     showAdminPanelOnWebsite: true,
     webMenuStoreEnabled: true,
@@ -621,6 +622,9 @@ export default function App() {
   const showTelegramMenuItem = settings.webMenuTelegramEnabled !== false && Boolean(settings.telegramUrl);
   const showBalanceMenuItem = settings.webMenuBalanceEnabled !== false;
   const showGenerateMenuItem = settings.webMenuGenerateEnabled !== false;
+  // Request Stock (restock tickets) — Admin → Website can switch it off, which
+  // hides the button on Generate Key and in the Store for every user.
+  const stockRequestEnabled = settings.stockRequestEnabled !== false;
   // The legacy display name is upgraded in the UI while custom
   // names saved later in Website Editor remain untouched.
   const websiteBrandName = displayBrandName(settings.websiteName);
@@ -854,6 +858,7 @@ export default function App() {
             productLogos={settings.productLogos}
             focusPreBooking={focusPreBooking}
             onPreBookingFocusHandled={() => setFocusPreBooking(false)}
+            stockRequestEnabled={stockRequestEnabled}
             heroEyebrow={settings.heroEyebrow}
             heroTitle={visibleHeroTitle}
             heroEyebrowVisible={settings.heroEyebrowVisible !== false}
@@ -947,6 +952,7 @@ export default function App() {
             currentUser={currentUser}
             onBalanceChanged={handleBalanceChanged}
             onNavigate={navigateTo}
+            stockRequestEnabled={stockRequestEnabled}
           />
         )}
 
