@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
-  Boxes,
   Sparkles,
   ArrowRight,
   Ticket,
@@ -271,17 +270,11 @@ export function GenerateKeyPage({
             </div>
           )}
 
-          {/* Out of stock */}
-          {durationId && stockCount === 0 && keyPrice > 0 && !insufficient && (
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3.5">
-              <Boxes className="w-4 h-4 shrink-0 text-amber-400" />
-              <p className="text-xs font-bold text-amber-300">Out of stock for this duration — choose another plan or check back later.</p>
-            </div>
-          )}
-
           {/* Request Stock — only while the selected plan has no keys left.
               The user picks the product + plan and sends a ticket; the
-              confirmation never names the bot that delivers it. */}
+              confirmation never names the bot that delivers it. The
+              Availability tile above already says "Sold Out", so no extra
+              out-of-stock prose is shown here. */}
           {durationId && stockCount === 0 && (
             <div className="mt-4">
               <StockRequestForm

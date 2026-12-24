@@ -936,12 +936,12 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   {/* Sold out for this plan — offer a stock request instead of
                       leaving the customer at a dead end. Signed-in users pick
                       the product/plan and send a ticket (no bot ever named);
-                      guests only see the sold-out state. */}
+                      guests only get a short note. The chip alone carries the
+                      sold-out state — no extra prose line. */}
                   {selectedProductId && selectedDurationId && !selectedHasStock && !preBookingOpen && (
                     <div className="mt-3">
                       <div className="flex items-center gap-2 mb-2">
                         <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border bg-rose-500/10 text-rose-300 border-rose-500/25">Sold Out</span>
-                        <span className="text-[11px] font-semibold text-slate-400">This plan has no keys right now.</span>
                       </div>
                       {currentUser ? (
                         <StockRequestForm
