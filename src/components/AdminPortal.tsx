@@ -35,7 +35,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2 as CheckCircle2Icon,
-  Ticket
+  Ticket,
+  UserPlus
 } from 'lucide-react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder, StockTicket } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
@@ -2786,13 +2787,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <h3 className="text-base font-extrabold text-white">Registered Users</h3>
                 <p className="text-xs text-slate-400 mt-0.5">Wallet balance, login counts, blocking and account removal</p>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => { setAddUserOpen((v) => !v); setAddUserError(''); setAddUserDone(''); }}
-                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors"
-                >
-                  <Plus className="w-4 h-4" /> Add User
-                </button>
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
@@ -2814,7 +2809,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            {addUserOpen && (
+            {addUserOpen ? (
               <form onSubmit={submitAddUser} className="m-4 mb-0 p-4 rounded-2xl bg-[#080c15] border border-white/[0.08] space-y-3">
                 <div>
                   <p className="text-sm font-bold text-white">Add User manually</p>
@@ -2884,6 +2879,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </button>
                 </div>
               </form>
+            ) : (
+              <div className="px-5 py-4 border-b border-white/10">
+                <button
+                  type="button"
+                  onClick={() => { setAddUserOpen(true); setAddUserError(''); setAddUserDone(''); }}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm py-3.5 transition-colors active:scale-[0.99]"
+                >
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  Add User
+                </button>
+              </div>
             )}
 
             {usersError && (
