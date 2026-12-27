@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Package, Clock, Ticket, Send, CheckCircle2, Loader2, MessageSquareText } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Ticket, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { Duration, Product, StockTicket } from '../types';
-import { DarkPicker } from './DarkPicker';
 import { makeTicketId, notifyTicketBot, saveStockRequest, subscribeToUserTickets } from '../lib/tickets';
 
 interface StockRequestFormProps {
   products: Product[];
   durations: Duration[];
-  /** Plan the surrounding screen already has selected — pre-fills pickers. */
+  /** Plan the surrounding screen already has selected — the ticket is sent
+   *  for exactly this plan on the first click (no second selection step). */
   defaultProductId?: string;
   defaultDurationId?: string;
   userKey: string;
@@ -17,10 +17,12 @@ interface StockRequestFormProps {
 }
 
 /**
- * "Request Stock" — the user picks the exact product + plan they need and
- * sends a ticket. The confirmation names the ticket id only: which bot (if
- * any) delivers it to the admin is an implementation detail the user UI
- * never mentions. One open ticket per PLAN (product + duration) is
+ * "Request Stock" — the surrounding screen already knows the exact plan the
+ * user is looking at (the button only renders for a sold-out selection), so
+ * one click sends the ticket for THAT plan straight away: no product/plan
+ * pickers, no extra step. The confirmation names the ticket id only: which
+ * bot (if any) delivers it to the admin is an implementation detail the user
+ * UI never mentions. One open ticket per PLAN (product + duration) is
  * enforced so the admin's inbox (and the bot chat) can't be spammed —
  * but a different duration of the same product can still be requested.
  */
@@ -33,57 +35,39 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
   username,
   variant = 'card',
 }) => {
-  const [open, setOpen] = useState(false);
-  const [productId, setProductId] = useState(defaultProductId);
-  const [durationId, setDurationId] = useState(defaultDurationId);
-  const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [sentTicket, setSentTicket] = useState<StockTicket | null>(null);
   const [tickets, setTickets] = useState<StockTicket[]>([]);
 
-  // Live list of this user's tickets — drives the one-open-ticket-per-product
+  // Live list of this user's tickets — drives the one-open-ticket-per-plan
   // guard and the "already requested" status line.
   useEffect(() => subscribeToUserTickets(userKey, setTickets), [userKey]);
 
-  // Keep the form in step with the surrounding selection (store pickers).
-  useEffect(() => {
-    setProductId(defaultProductId);
-    setDurationId(defaultDurationId);
-  }, [defaultProductId, defaultDurationId]);
-
-  const productOptions = useMemo(
-    () => products.filter(p => p.enabled !== false).map(p => ({ value: p.id, label: p.name })),
-    [products]
-  );
-  const durationOptions = useMemo(
-    () => durations
-      .filter(d => d.productId === productId)
-      .map(d => ({ value: d.id, label: d.name })),
-    [durations, productId]
-  );
-
-  const selectedProduct = products.find(p => p.id === productId) || null;
-  const selectedDuration = durations.find(d => d.id === durationId) || null;
+  const selectedProduct = products.find((p) => p.id === defaultProductId) || null;
+  const selectedDuration = durations.find((d) => d.id === defaultDurationId) || null;
   // One open ticket per PLAN (product + duration). A different duration of
   // the same product must still be requestable — only an exact repeat is
   // blocked.
   const openForPlan = tickets.find(
-    (t) => t.status === 'open' && t.productId === productId && (t.durationId || '') === (durationId || '')
+    (t) =>
+      t.status === 'open' &&
+      t.productId === defaultProductId &&
+      (t.durationId || '') === (defaultDurationId || '')
   ) || null;
-  const canSend = Boolean(productId && durationId && !sending && !openForPlan);
 
   const reset = () => {
-    setProductId(defaultProductId);
-    setDurationId(defaultDurationId);
-    setMessage('');
-    setError('');
     setSentTicket(null);
-    setOpen(false);
+    setError('');
   };
 
+  /** One click = the ticket for the already-selected plan goes out. */
   const handleSend = async () => {
-    if (!canSend || !selectedProduct) return;
+    if (sending || openForPlan) return;
+    if (!selectedProduct || !selectedDuration) {
+      setError('Select a product and plan first.');
+      return;
+    }
     setSending(true);
     setError('');
     try {
@@ -91,11 +75,11 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
         id: makeTicketId(),
         productId: selectedProduct.id,
         productName: selectedProduct.name,
-        durationId: selectedDuration?.id,
-        durationName: selectedDuration?.name,
+        durationId: selectedDuration.id,
+        durationName: selectedDuration.name,
         userKey,
         username,
-        message: message.trim().slice(0, 500),
+        message: '',
         status: 'open',
         createdAt: Date.now(),
       };
@@ -103,7 +87,6 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
       await saveStockRequest(ticket);
       notifyTicketBot(ticket);
       setSentTicket(ticket);
-      setMessage('');
     } catch {
       setError('Could not send your request. Please check your connection and try again.');
     } finally {
@@ -145,108 +128,39 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
     );
   }
 
-  /* ---------------------------------------------------------------- trigger */
-  if (!open) {
-    return (
+  /* ------------------------------------------------- trigger (one click) */
+  return (
+    <div>
       <button
         type="button"
-        onClick={() => { setOpen(true); setError(''); }}
-        className={`w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-[0.99] ${isInline ? 'px-4 py-3' : 'px-4 py-3.5'}`}
+        onClick={handleSend}
+        disabled={sending || Boolean(openForPlan)}
+        className={`w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-[0.99] disabled:bg-white/[0.04] disabled:text-slate-600 disabled:border disabled:border-white/10 disabled:cursor-not-allowed ${isInline ? 'px-4 py-3' : 'px-4 py-3.5'}`}
       >
-        <Ticket className="w-4 h-4 shrink-0" />
-        <span>Request Stock</span>
+        {sending ? (
+          <>
+            <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+            <span>Sending…</span>
+          </>
+        ) : (
+          <>
+            <Ticket className="w-4 h-4 shrink-0" />
+            <span>Request Stock</span>
+          </>
+        )}
       </button>
-    );
-  }
-
-  /* ------------------------------------------------------------------ form */
-  return (
-    <div className={`rounded-xl border border-white/[0.08] bg-[#080c15] ${isInline ? 'p-3.5' : 'p-4'}`}>
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-violet-400">
-          <Ticket className="w-3.5 h-3.5" /> Request Stock
-        </span>
-        <button
-          type="button"
-          onClick={reset}
-          className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-white transition-colors"
-        >
-          Cancel
-        </button>
-      </div>
-
-      <div className={`grid gap-3 ${isInline ? 'sm:grid-cols-2' : 'sm:grid-cols-2'}`}>
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
-            <Package className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Product
-          </label>
-          <DarkPicker
-            value={productId}
-            placeholder="Select product"
-            options={productOptions}
-            icon={<Package className="w-4 h-4" />}
-            iconAlign="left"
-            onChange={(value) => {
-              setProductId(value);
-              const first = durations.find(d => d.productId === value);
-              setDurationId(first ? first.id : '');
-            }}
-          />
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
-            <Clock className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Plan
-          </label>
-          <DarkPicker
-            value={durationId}
-            placeholder={productId ? 'Select plan' : 'Pick a product first'}
-            disabled={!productId || durationOptions.length === 0}
-            options={durationOptions}
-            icon={<Clock className="w-4 h-4" />}
-            iconAlign="left"
-            onChange={setDurationId}
-          />
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-1.5">
-          <MessageSquareText className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> Note (optional)
-        </label>
-        <textarea
-          rows={2}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          maxLength={500}
-          placeholder="e.g. Need the 30 Day plan urgently, restock please!"
-          className="w-full bg-[#0b101c] border border-white/10 text-white text-xs rounded-xl px-3.5 py-3 outline-none focus:border-violet-500 resize-none placeholder:text-slate-600"
-        />
-      </div>
 
       {openForPlan && (
-        <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-[11px] font-bold text-amber-300">
+        <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-[11px] font-bold text-amber-300">
           Request <span className="font-mono">{openForPlan.id}</span> for this plan is already open — we're on it.
         </div>
       )}
 
       {error && (
-        <div className="mt-3 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2.5 text-[11px] font-bold text-rose-300">
+        <div className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2.5 text-[11px] font-bold text-rose-300">
           {error}
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={handleSend}
-        disabled={!canSend}
-        className="mt-3 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs transition-colors active:scale-[0.99] disabled:bg-white/[0.04] disabled:text-slate-600 disabled:border disabled:border-white/10 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {sending ? (
-          <><Loader2 className="w-4 h-4 animate-spin" /> Sending…</>
-        ) : (
-          <><Send className="w-4 h-4" /> Send Request</>
-        )}
-      </button>
     </div>
   );
 };

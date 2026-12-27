@@ -276,10 +276,10 @@ export function GenerateKeyPage({
           )}
 
           {/* Request Stock — only while the selected plan has no keys left.
-              The user picks the product + plan and sends a ticket; the
-              confirmation never names the bot that delivers it. The
-              Availability tile above already says "Sold Out", so no extra
-              out-of-stock prose is shown here. */}
+              One click sends the ticket for the plan already selected here
+              (no second product/plan step); the confirmation never names the
+              bot that delivers it. The Availability tile above already says
+              "Sold Out", so no extra out-of-stock prose is shown here. */}
           {stockRequestEnabled && durationId && stockCount === 0 && (
             <div className="mt-4">
               <StockRequestForm

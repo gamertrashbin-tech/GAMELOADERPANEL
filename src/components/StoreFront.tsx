@@ -937,10 +937,10 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                     />
 
                   {/* No keys for this plan — offer a stock request instead of
-                      leaving the customer at a dead end. Signed-in users pick
-                      the product/plan and send a ticket (no bot ever named);
+                      leaving the customer at a dead end. Signed-in users send
+                      a ticket for THIS plan in one click (no bot ever named);
                       guests only get a short note. No "Sold Out" label or
-                      prose is shown — the Request Stock form is the only
+                      prose is shown — the Request Stock button is the only
                       signal. */}
                   {stockRequestEnabled && selectedProductId && selectedDurationId && !selectedHasStock && !preBookingOpen && (
                     <div className="mt-3">
