@@ -147,6 +147,44 @@ export async function signUpUser(username: string, password: string): Promise<Au
   return { ok: true, user: toAppUser(key, record) };
 }
 
+/**
+ * Admin-only manual account creation (Admin → Users → Add User). Same record
+ * shape as signUpUser, but the admin seeds the starting wallet balance and
+ * the account exists immediately — no payment step, it is created by hand.
+ */
+export async function createUserByAdmin(
+  username: string,
+  password: string,
+  balance: number
+): Promise<AuthResult> {
+  const cleanUsername = normalizeUsername(username);
+  if (!isValidUsername(cleanUsername)) {
+    return { ok: false, error: 'Username must be 3–24 characters (letters, numbers, . _ - only).' };
+  }
+  if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+
+  const key = usernameToKey(cleanUsername);
+  const existing = await getData<Record<string, any>>(`users/${key}`);
+  if (existing) return { ok: false, error: 'This username already exists. Pick another one.' };
+
+  const now = Date.now();
+  const record = {
+    username: cleanUsername,
+    // Plain password kept so the admin Users tab can display credentials
+    // (store-owner request); login still verified against passHash.
+    password,
+    role: 'user',
+    status: 'active',
+    balance: Math.max(0, Math.round(Number(balance) || 0)),
+    createdAt: now,
+    lastLoginAt: 0,
+    loginCount: 0,
+    passHash: await hashPassword(cleanUsername, password),
+  };
+  await setData(`users/${key}`, record);
+  return { ok: true, user: toAppUser(key, record) };
+}
+
 /** Account details the server needs to create the user — but ONLY after the
  * gateway confirms the balance payment. Nothing is written here. */
 export interface PendingRegistration {

@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder, StockTicket } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
-import { AppUser, fetchUsers, usersFromData, setUserBlocked, deleteUserAccount, setUserBalance } from '../lib/auth';
+import { AppUser, fetchUsers, usersFromData, setUserBlocked, deleteUserAccount, setUserBalance, createUserByAdmin } from '../lib/auth';
 import { subscribeToPath } from '../lib/firebase';
 import { 
   pushData, 
@@ -297,6 +297,45 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersSearch, setUsersSearch] = useState('');
   const [usersError, setUsersError] = useState('');
+
+  // ---- Users tab: manual "Add User" form (username / password / balance) ----
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [addUsername, setAddUsername] = useState('');
+  const [addPassword, setAddPassword] = useState('');
+  const [addBalance, setAddBalance] = useState('');
+  const [addUserBusy, setAddUserBusy] = useState(false);
+  const [addUserError, setAddUserError] = useState('');
+  const [addUserDone, setAddUserDone] = useState('');
+
+  const submitAddUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (addUserBusy) return;
+    setAddUserError('');
+    setAddUserDone('');
+    const rawBalance = addBalance.trim();
+    const balance = rawBalance === '' ? 0 : Number(rawBalance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      setAddUserError('Balance must be 0 or more.');
+      return;
+    }
+    setAddUserBusy(true);
+    try {
+      const result = await createUserByAdmin(addUsername, addPassword, balance);
+      if ('error' in result) {
+        setAddUserError(result.error);
+        return;
+      }
+      setAddUserDone(`${result.user.username} added — ₹${result.user.balance} wallet balance.`);
+      setAddUsername('');
+      setAddPassword('');
+      setAddBalance('');
+      // The live `users` subscription refreshes the table on its own.
+    } catch {
+      setAddUserError('Could not add the user. Check your connection and try again.');
+    } finally {
+      setAddUserBusy(false);
+    }
+  };
 
   const loadAppUsers = async () => {
     setUsersLoading(true);
@@ -2748,6 +2787,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <p className="text-xs text-slate-400 mt-0.5">Wallet balance, login counts, blocking and account removal</p>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setAddUserOpen((v) => !v); setAddUserError(''); setAddUserDone(''); }}
+                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors"
+                >
+                  <Plus className="w-4 h-4" /> Add User
+                </button>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
@@ -2769,6 +2814,78 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
+            {addUserOpen && (
+              <form onSubmit={submitAddUser} className="m-4 mb-0 p-4 rounded-2xl bg-[#080c15] border border-white/[0.08] space-y-3">
+                <div>
+                  <p className="text-sm font-bold text-white">Add User manually</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Creates the account immediately — the user signs in with these credentials and the starting wallet balance.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <label className="space-y-1.5">
+                    <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-500">Username</span>
+                    <input
+                      type="text"
+                      value={addUsername}
+                      onChange={(e) => setAddUsername(e.target.value)}
+                      placeholder="3–24 characters"
+                      autoComplete="off"
+                      className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-600 outline-none focus:border-emerald-500/50 font-mono"
+                    />
+                  </label>
+                  <label className="space-y-1.5">
+                    <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-500">Password</span>
+                    <input
+                      type="text"
+                      value={addPassword}
+                      onChange={(e) => setAddPassword(e.target.value)}
+                      placeholder="Min 6 characters"
+                      autoComplete="off"
+                      className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-600 outline-none focus:border-emerald-500/50 font-mono"
+                    />
+                  </label>
+                  <label className="space-y-1.5">
+                    <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-500">Balance (₹)</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      value={addBalance}
+                      onChange={(e) => setAddBalance(e.target.value)}
+                      placeholder="0"
+                      autoComplete="off"
+                      className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-600 outline-none focus:border-emerald-500/50 font-mono tabular-nums"
+                    />
+                  </label>
+                </div>
+                {addUserError && (
+                  <p className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {addUserError}
+                  </p>
+                )}
+                {addUserDone && (
+                  <p className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> {addUserDone}
+                  </p>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={addUserBusy}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                  >
+                    {addUserBusy ? 'Adding…' : 'Add User'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setAddUserOpen(false); setAddUserError(''); setAddUserDone(''); }}
+                    className="px-4 py-2.5 rounded-xl border border-white/10 text-slate-400 hover:text-white text-xs font-bold transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+
             {usersError && (
               <div className="p-4 m-4 mb-0 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" /> {usersError}
@@ -2781,7 +2898,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <div className="p-10 text-center">
                 <Users className="w-8 h-8 mx-auto text-slate-600 mb-3" />
                 <p className="text-sm font-bold text-slate-400">No accounts yet</p>
-                <p className="text-xs text-slate-500 mt-1">Users appear here after they sign up on the Auth page.</p>
+                <p className="text-xs text-slate-500 mt-1">Users appear here after they sign up on the Auth page — or use <b>Add User</b> above to create one manually.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
