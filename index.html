@@ -11,6 +11,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+      // Paint the saved website color before React mounts so a crimson site
+      // never flashes blue. Cache first (instant), then revalidate against
+      // settings/website/websiteTheme so a color the admin picked on another
+      // device still applies on the next load. Mirrors src/lib/themes.ts.
+      (function () {
+        var THEME_KEY = 'gp_theme';
+        var RTDB = 'https://gameloaderpanel-default-rtdb.firebaseio.com';
+        function apply(id) {
+          document.documentElement.setAttribute('data-theme', id);
+          try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+        }
+        try {
+          var cached = null;
+          try { cached = localStorage.getItem(THEME_KEY); } catch (e) {}
+          if (cached === 'blue' || cached === 'crimson') apply(cached);
+          fetch(RTDB + '/settings/website/websiteTheme.json')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (v) { apply(v === 'crimson' ? 'crimson' : 'blue'); })
+            .catch(function () {});
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-black text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-100 min-h-screen">
     <div id="root"></div>

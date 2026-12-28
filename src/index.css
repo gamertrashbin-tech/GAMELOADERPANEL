@@ -158,6 +158,27 @@
     monospace;
 }
 
+/* ---------------------------------------------------------------------------
+   RUNTIME THEME TOKENS — the admin Website Editor's "Website Color & UI"
+   picker drives these. The defaults below are byte-identical to the original
+   Electric Blue look; the `html[data-theme='crimson']` block at the bottom
+   swaps them (plus the Tailwind accent ramps) for the red/black reference
+   style. Everything themeable reads from this set: page ink, bento tiles,
+   recessed wells, ambient glows, focus rings, gradients and CTA shadows.
+   ------------------------------------------------------------------------- */
+:root {
+  --gp-ink: #0a0e16; /* page background (body, scrollbars, select menus) */
+  --gp-panel: #0d111c; /* base hue for tinted admin/content panels */
+  --gp-tile: #0b101c; /* flat bento tile (bg-[#0b101c]) */
+  --gp-well: #080c15; /* recessed well (bg-[#080c15]) */
+  --gp-accent: #4f6bff; /* primary accent — CTAs, glows, focus rings */
+  --gp-accent-hi: #6b82ff; /* lit accent — tints, gradient starts */
+  --gp-accent-2: #8b5cf6; /* secondary accent — gradient partner */
+  --gp-accent-3: #3890ff; /* tertiary accent — ambient orb */
+  --gp-chart: #ffab4d; /* admin analytics chart line */
+  --gp-chart-hi: #ffc685; /* analytics chart points */
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -178,7 +199,7 @@
 
   body {
     overflow-x: clip;
-    background-color: #0a0e16;
+    background-color: var(--gp-ink);
     color: #eef1f7;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -201,7 +222,7 @@
   }
 
   ::selection {
-    background: rgba(79, 107, 255, 0.38);
+    background: color-mix(in srgb, var(--gp-accent) 38%, transparent);
     color: #eef1ff;
   }
 
@@ -232,7 +253,7 @@
 
   /* Blue focus ring everywhere (keyboard accessibility) */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #4f6bff;
+    outline: 2px solid var(--gp-accent);
     outline-offset: 2px;
     border-radius: 10px;
   }
@@ -244,7 +265,7 @@
   /* Slim navy scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #333b4b transparent;
+    scrollbar-color: var(--color-slate-700) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -257,13 +278,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: #333b4b;
+    background-color: var(--color-slate-700);
     border-radius: 999px;
-    border: 2px solid #0a0e16;
+    border: 2px solid var(--gp-ink);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #616b7d;
+    background-color: var(--color-slate-500);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -285,11 +306,11 @@
   /* Native-feeling form controls for the navy theme */
   select {
     color-scheme: dark;
-    accent-color: #4f6bff;
+    accent-color: var(--gp-accent);
   }
 
   select option {
-    background-color: #0a0e16;
+    background-color: var(--gp-ink);
     color: #eef1f7;
   }
 
@@ -300,11 +321,11 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #4f6bff;
+    accent-color: var(--gp-accent);
   }
 
   input[type="range"] {
-    accent-color: #4f6bff;
+    accent-color: var(--gp-accent);
   }
 }
 
@@ -365,22 +386,22 @@
 /* Blue-tinted glass accent panel */
 .glass-orange {
   background:
-    linear-gradient(160deg, rgba(107, 130, 255, 0.12), rgba(79, 107, 255, 0.05) 55%, rgba(139, 92, 246, 0.03)),
-    rgba(8, 11, 20, 0.55);
+    linear-gradient(160deg, color-mix(in srgb, var(--gp-accent-hi) 12%, transparent), color-mix(in srgb, var(--gp-accent) 5%, transparent) 55%, color-mix(in srgb, var(--gp-accent-2) 3%, transparent)),
+    color-mix(in srgb, var(--gp-well) 55%, transparent);
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid rgba(79, 107, 255, 0.28);
-  border-top-color: rgba(148, 165, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--gp-accent) 28%, transparent);
+  border-top-color: color-mix(in srgb, var(--color-emerald-300) 45%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(148, 165, 255, 0.22),
-    0 0 44px -14px rgba(79, 107, 255, 0.4),
+    inset 0 1px 0 color-mix(in srgb, var(--color-emerald-300) 22%, transparent),
+    0 0 44px -14px color-mix(in srgb, var(--gp-accent) 40%, transparent),
     0 24px 56px -22px rgba(0, 0, 0, 0.7);
 }
 
 /* Hero / primary content card — richest panel with an ambient blue halo */
 .glass-panel {
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 46%, rgba(79, 107, 255, 0.035)),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 46%, color-mix(in srgb, var(--gp-accent) 3.5%, transparent)),
     rgba(9, 13, 22, 0.58);
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
@@ -390,7 +411,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05),
     0 30px 64px -24px rgba(0, 0, 0, 0.8),
-    0 0 70px -34px rgba(79, 107, 255, 0.55);
+    0 0 70px -34px color-mix(in srgb, var(--gp-accent) 55%, transparent);
 }
 
 /* Sticky navigation bar — heavy blur, hairline, orange under-glow.
@@ -404,7 +425,7 @@
   -webkit-backdrop-filter: blur(34px) saturate(200%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 -1px 0 rgba(79, 107, 255, 0.2),
+    inset 0 -1px 0 color-mix(in srgb, var(--gp-accent) 20%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.06),
     0 20px 44px -26px rgba(0, 0, 0, 0.95);
 }
@@ -456,8 +477,8 @@
     background:
       linear-gradient(165deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)),
       rgba(0, 0, 0, 0.7);
-    border-color: rgba(79, 107, 255, 0.55);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 24px -6px rgba(79, 107, 255, 0.45);
+    border-color: color-mix(in srgb, var(--gp-accent) 55%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 24px -6px color-mix(in srgb, var(--gp-accent) 45%, transparent);
   }
   .btn-glass:active {
     transform: scale(0.97);
@@ -477,11 +498,11 @@
     transition: all 0.2s ease;
   }
   .input-glass:focus {
-    border-color: #4f6bff;
+    border-color: var(--gp-accent);
     box-shadow:
       inset 0 2px 8px -5px rgba(0, 0, 0, 0.9),
-      0 0 0 3px rgba(79, 107, 255, 0.22),
-      0 0 26px -8px rgba(79, 107, 255, 0.55);
+      0 0 0 3px color-mix(in srgb, var(--gp-accent) 22%, transparent),
+      0 0 26px -8px color-mix(in srgb, var(--gp-accent) 55%, transparent);
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
       rgba(6, 9, 17, 0.6);
@@ -503,7 +524,7 @@
 
   /* Gradient text accent (blue → violet) */
   .text-glass-gradient {
-    background: linear-gradient(135deg, #6b82ff 0%, #8b5cf6 100%);
+    background: linear-gradient(135deg, var(--gp-accent-hi) 0%, var(--gp-accent-2) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -521,7 +542,7 @@
     left: -50%;
     width: 200%;
     height: 200%;
-    background: radial-gradient(circle at 30% 30%, rgba(79, 107, 255, 0.14), transparent 50%);
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--gp-accent) 14%, transparent), transparent 50%);
     pointer-events: none;
     z-index: 0;
   }
@@ -537,18 +558,18 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(900px 560px at 12% -14%, rgba(79, 107, 255, 0.20), transparent 48%),
-      radial-gradient(760px 480px at 88% 6%, rgba(139, 92, 246, 0.14), transparent 46%),
-      radial-gradient(700px 520px at 50% 100%, rgba(56, 144, 255, 0.12), transparent 46%),
-      radial-gradient(520px 420px at 78% 55%, rgba(79, 107, 255, 0.07), transparent 52%),
-      radial-gradient(480px 400px at 20% 75%, rgba(139, 92, 246, 0.06), transparent 52%);
+      radial-gradient(900px 560px at 12% -14%, color-mix(in srgb, var(--gp-accent) 20%, transparent), transparent 48%),
+      radial-gradient(760px 480px at 88% 6%, color-mix(in srgb, var(--gp-accent-2) 14%, transparent), transparent 46%),
+      radial-gradient(700px 520px at 50% 100%, color-mix(in srgb, var(--gp-accent-3) 12%, transparent), transparent 46%),
+      radial-gradient(520px 420px at 78% 55%, color-mix(in srgb, var(--gp-accent) 7%, transparent), transparent 52%),
+      radial-gradient(480px 400px at 20% 75%, color-mix(in srgb, var(--gp-accent-2) 6%, transparent), transparent 52%);
     pointer-events: none;
   }
 
   /* Subtle divider */
   .divider-glass {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(79, 107, 255, 0.3), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gp-accent) 30%, transparent), transparent);
     border: none;
     margin: 1.5rem 0;
   }
@@ -608,18 +629,18 @@
   }
 
   .bg-slate-900\/70 {
-    background-color: rgba(13, 17, 28, 0.68);
-    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 55%, rgba(79, 107, 255, 0.03));
+    background-color: color-mix(in srgb, var(--gp-panel) 68%, transparent);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 55%, color-mix(in srgb, var(--gp-accent) 3%, transparent));
   }
 
   .bg-slate-900\/80 {
-    background-color: rgba(16, 21, 33, 0.72);
-    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 55%, rgba(79, 107, 255, 0.03));
+    background-color: color-mix(in srgb, var(--gp-panel) 72%, transparent);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 55%, color-mix(in srgb, var(--gp-accent) 3%, transparent));
   }
 
   .bg-slate-900\/90 {
-    background-color: rgba(18, 24, 37, 0.8);
-    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.032) 55%, rgba(79, 107, 255, 0.035));
+    background-color: color-mix(in srgb, var(--gp-panel) 80%, transparent);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.032) 55%, color-mix(in srgb, var(--gp-accent) 3.5%, transparent));
   }
 
   .bg-slate-950\/80 {
@@ -698,14 +719,14 @@
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.32),
       inset 0 -2px 6px rgba(0, 0, 0, 0.16),
-      0 14px 30px -14px rgba(79, 107, 255, 0.65);
+      0 14px 30px -14px color-mix(in srgb, var(--gp-accent) 65%, transparent);
   }
 
   .bg-amber-400:not(:disabled) {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.35),
       inset 0 -2px 6px rgba(0, 0, 0, 0.14),
-      0 12px 26px -14px rgba(139, 92, 246, 0.6);
+      0 12px 26px -14px color-mix(in srgb, var(--gp-accent-2) 60%, transparent);
   }
 }
 
@@ -858,4 +879,151 @@
 
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.4);
+}
+
+/* ============================================================================
+   THEMED BENTO SURFACES — Tailwind emits the literal tile/well classes the
+   components use (bg-[#0b101c] / bg-[#080c15]); this restates them with the
+   runtime tokens so both follow the active theme. Same pattern as the
+   .bg-white\/5 overrides above: later in @layer utilities → wins for the
+   base state (no hover/focus variants of these classes exist).
+   ========================================================================== */
+@layer utilities {
+  .bg-\[\#0b101c\] {
+    background-color: var(--gp-tile);
+  }
+
+  .bg-\[\#080c15\] {
+    background-color: var(--gp-well);
+  }
+}
+
+/* ============================================================================
+   THEME — CRIMSON  (Admin → Website Editor → Design → Website Color & UI)
+   The red/black reference style: pure-black surfaces, crimson ambient
+   glows, red accent ramps. UNLAYERED on purpose — it must beat the
+   `@layer theme { :root { --color-* } }` defaults that Tailwind emits, and
+   unlayered rules always win over layered ones regardless of specificity.
+   Every utility reads these through var(), so one attribute on <html>
+   restyles the entire site; the blue theme simply keeps the defaults.
+   Destructive rose/red ramps stay as they are (already red).
+   ========================================================================== */
+html[data-theme='crimson'] {
+  /* surfaces — page ink, panel hue, bento tile, recessed well */
+  --gp-ink: #050506;
+  --gp-panel: #161114;
+  --gp-tile: #0e0c0f;
+  --gp-well: #080609;
+
+  /* accents — vivid crimson primary → rose secondary */
+  --gp-accent: #ff3347;
+  --gp-accent-hi: #ff6678;
+  --gp-accent-2: #f43f5e;
+  --gp-accent-3: #ff5c72;
+  --gp-chart: #ff4d63;
+  --gp-chart-hi: #ff9dac;
+
+  /* primary accent (electric blue → vivid crimson) */
+  --color-emerald-50: #fff1f2;
+  --color-emerald-100: #ffe2e6;
+  --color-emerald-200: #ffc6cd;
+  --color-emerald-300: #ff9aa6;
+  --color-emerald-400: #ff6678;
+  --color-emerald-500: #ff3347;
+  --color-emerald-600: #eb1c34;
+  --color-emerald-700: #c4142b;
+  --color-emerald-800: #a01528;
+  --color-emerald-900: #851626;
+  --color-emerald-950: #490711;
+
+  /* secondary highlight (violet → rose) */
+  --color-amber-50: #fff1f3;
+  --color-amber-100: #ffe4e8;
+  --color-amber-200: #fecdd4;
+  --color-amber-300: #fda4af;
+  --color-amber-400: #fb7185;
+  --color-amber-500: #f43f5e;
+  --color-amber-600: #e11d48;
+  --color-amber-700: #be123c;
+  --color-amber-800: #9f1239;
+  --color-amber-900: #881337;
+  --color-amber-950: #4c0a1e;
+
+  /* gradient partner (violet → deep crimson) */
+  --color-violet-50: #fff1f2;
+  --color-violet-100: #ffe2e6;
+  --color-violet-200: #ffc5cd;
+  --color-violet-300: #ff98a6;
+  --color-violet-400: #ff5f74;
+  --color-violet-500: #e11d48;
+  --color-violet-600: #c81e37;
+  --color-violet-700: #a6162d;
+  --color-violet-800: #8a1528;
+  --color-violet-900: #731523;
+  --color-violet-950: #400711;
+
+  /* accent fallback (orange → same deep crimson) */
+  --color-orange-50: #fff1f2;
+  --color-orange-100: #ffe2e6;
+  --color-orange-200: #ffc5cd;
+  --color-orange-300: #ff98a6;
+  --color-orange-400: #ff5f74;
+  --color-orange-500: #e11d48;
+  --color-orange-600: #c81e37;
+  --color-orange-700: #a6162d;
+  --color-orange-800: #8a1528;
+  --color-orange-900: #731523;
+  --color-orange-950: #400711;
+
+  /* links / telegram actions (vivid blue → red) */
+  --color-sky-50: #fff1f2;
+  --color-sky-100: #ffe3e7;
+  --color-sky-200: #ffc8d0;
+  --color-sky-300: #ff9dad;
+  --color-sky-400: #ff7085;
+  --color-sky-500: #ff4d63;
+  --color-sky-600: #ef2f4a;
+  --color-sky-700: #ca2039;
+  --color-sky-800: #a81d33;
+  --color-sky-900: #8c1d2f;
+  --color-sky-950: #4d0a17;
+
+  /* ambient / info accent (light blue → pink-red) */
+  --color-cyan-50: #fff2f4;
+  --color-cyan-100: #ffe5ea;
+  --color-cyan-200: #ffcbd3;
+  --color-cyan-300: #ffa3b1;
+  --color-cyan-400: #ff768b;
+  --color-cyan-500: #ff5c72;
+  --color-cyan-600: #f03d5a;
+  --color-cyan-700: #cb2a48;
+  --color-cyan-800: #a7243d;
+  --color-cyan-900: #8b2137;
+  --color-cyan-950: #4b0d1b;
+
+  /* data / info cards (indigo → red) */
+  --color-blue-50: #fff1f2;
+  --color-blue-100: #ffe2e6;
+  --color-blue-200: #ffc5cd;
+  --color-blue-300: #ff9aa7;
+  --color-blue-400: #ff6679;
+  --color-blue-500: #f8324c;
+  --color-blue-600: #de1f3a;
+  --color-blue-700: #b91a32;
+  --color-blue-800: #991b2e;
+  --color-blue-900: #801a2a;
+  --color-blue-950: #460a16;
+
+  /* positive stats (bright sky → light pink-red) */
+  --color-teal-50: #fff2f4;
+  --color-teal-100: #ffe6ea;
+  --color-teal-200: #ffccd4;
+  --color-teal-300: #ffa6b4;
+  --color-teal-400: #ff7d92;
+  --color-teal-500: #ff5f78;
+  --color-teal-600: #f04060;
+  --color-teal-700: #cb2d4c;
+  --color-teal-800: #a72641;
+  --color-teal-900: #8b223a;
+  --color-teal-950: #4d0f1e;
 }

@@ -31,6 +31,7 @@ import { GenerateKeyPage } from './components/GenerateKeyPage';
 import { AppUser, loadSession, saveSession, clearSession, subscribeToUser } from './lib/auth';
 import { OfflineScreen } from './components/OfflineScreen';
 import { Download, ShieldCheck, Heart } from 'lucide-react';
+import { applyTheme, normalizeTheme } from './lib/themes';
 
 const USER_PANEL_SECTIONS = new Set(['home', 'success', 'lookup', 'faq', 'contact', 'balance', 'generate']);
 const ADMIN_PANEL_SECTIONS = new Set(['admin', 'admin-login']);
@@ -352,6 +353,7 @@ export default function App() {
     setupChannelUrl: '',
     websiteLogoUrl: '/logo.jpg',
     websiteName: 'Game Panel',
+    websiteTheme: 'blue',
     freeTrialEnabled: true,
     redeemTrialCodeEnabled: true,
     couponEnabled: true,
@@ -638,6 +640,15 @@ export default function App() {
   // Request Stock (restock tickets) — Admin → Website can switch it off, which
   // hides the button on Generate Key and in the Store for every user.
   const stockRequestEnabled = settings.stockRequestEnabled !== false;
+  // Website color theme — 'blue' (default) or 'crimson'. Flipping
+  // <html data-theme> restyles every token (src/index.css). The index.html
+  // boot script paints the cached value before React mounts, and this
+  // effect + the settings/website subscription keep open tabs in sync live
+  // when the admin picks a different color in the Website Editor.
+  const websiteTheme = normalizeTheme(settings.websiteTheme);
+  useEffect(() => {
+    applyTheme(websiteTheme);
+  }, [websiteTheme]);
   // The legacy display name is upgraded in the UI while custom
   // names saved later in Website Editor remain untouched.
   const websiteBrandName = displayBrandName(settings.websiteName);

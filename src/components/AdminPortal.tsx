@@ -41,6 +41,7 @@ import {
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink, BalancePackage, BalanceOrder, StockTicket } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
 import { AppUser, fetchUsers, usersFromData, setUserBlocked, deleteUserAccount, setUserBalance, createUserByAdmin } from '../lib/auth';
+import { THEMES, applyTheme, normalizeTheme, type ThemeId } from '../lib/themes';
 import { subscribeToPath } from '../lib/firebase';
 import { 
   pushData, 
@@ -606,6 +607,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [ticketFilter, setTicketFilter] = useState<'all' | 'open' | 'resolved'>('all');
   const [websiteLogoUrl, setWebsiteLogoUrl] = useState(settings.websiteLogoUrl ?? '/logo.jpg');
   const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Game Panel');
+  // Website color theme — applied live to <html> and written as its own
+  // settings/website key so the debounced full save can never wipe it.
+  const [websiteTheme, setWebsiteTheme] = useState<ThemeId>(normalizeTheme(settings.websiteTheme));
   const [freeTrialEnabled, setFreeTrialEnabled] = useState(settings.freeTrialEnabled !== false);
   const [redeemTrialCodeEnabled, setRedeemTrialCodeEnabled] = useState(settings.redeemTrialCodeEnabled !== false);
   const [websiteSection, setWebsiteSection] = useState<'design' | 'menu' | 'checkout' | 'free-trial' | 'maintenance'>('design');
@@ -705,6 +709,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!settingsReady || websiteHydratedRef.current || !settings) return;
     setWebsiteLogoUrl(settings.websiteLogoUrl ?? '/logo.jpg');
     setWebsiteName(settings.websiteName ?? 'Game Panel');
+    setWebsiteTheme(normalizeTheme(settings.websiteTheme));
     setFreeTrialEnabled(settings.freeTrialEnabled !== false);
     setRedeemTrialCodeEnabled(settings.redeemTrialCodeEnabled !== false);
     setCouponEnabled(settings.couponEnabled !== false);
@@ -1432,6 +1437,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const buildWebsiteSettings = () => ({
     websiteLogoUrl: websiteLogoUrl.trim(),
     websiteName: websiteName.trim(),
+    websiteTheme,
     freeTrialEnabled,
     redeemTrialCodeEnabled,
     couponEnabled,
@@ -1489,6 +1495,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     footerSupportText: footerSupportText.trim(),
     productLogos
   });
+
+  // Pick the website color theme: instant local preview (this whole panel
+  // restyles too), then persist the single key immediately — the debounced
+  // full save carries websiteTheme as well, so no other editor field can
+  // ever wipe the choice.
+  const chooseWebsiteTheme = (id: ThemeId) => {
+    setWebsiteTheme(id);
+    applyTheme(id);
+    setData('settings/website/websiteTheme', id).catch(err => {
+      alert(err?.message || 'Could not save the website color.');
+    });
+  };
 
   useEffect(() => {
     if (!settingsReady || !websiteHydratedRef.current) return;
@@ -3129,6 +3147,46 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
               <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Website / Navbar Name</label><input value={websiteName} onChange={e=>setWebsiteName(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
               <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Footer Brand</label><input value={footerBrandText} onChange={e=>setFooterBrandText(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
+            </div>
+            <div className={websiteSection === 'design' ? 'rounded-3xl border border-white/10 bg-white/5 p-6 space-y-4' : 'hidden'}>
+              <div>
+                <h4 className="text-sm font-bold text-white">Website Color & UI</h4>
+                <p className="text-xs text-slate-400 mt-1">Pick the color the whole website runs in — page, buttons, glows, cards, badges and confetti all switch together. Saves automatically and applies live for every visitor, no reload needed.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {THEMES.map(theme => {
+                  const active = websiteTheme === theme.id;
+                  const [bg, tile, accent, accent2] = theme.swatches;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => chooseWebsiteTheme(theme.id)}
+                      aria-pressed={active}
+                      className={`group rounded-2xl border p-4 text-left transition ${active ? 'border-emerald-500/60 bg-emerald-500/10' : 'border-white/10 bg-white/5 hover:border-white/30'}`}
+                    >
+                      {/* mini preview of that theme: page, glow, tile, CTAs */}
+                      <div className="relative h-24 overflow-hidden rounded-xl border border-white/10" style={{ backgroundColor: bg }}>
+                        <div
+                          className="absolute inset-0"
+                          style={{ background: `radial-gradient(140px 70px at 18% 0%, ${accent}40, transparent 70%), radial-gradient(120px 60px at 85% 100%, ${accent2}33, transparent 70%)` }}
+                        />
+                        <div className="absolute left-3 right-3 top-3 h-3 rounded-md border border-white/10" style={{ backgroundColor: tile }} />
+                        <div className="absolute bottom-3 left-3 flex gap-1.5">
+                          <span className="h-5 w-16 rounded-md" style={{ backgroundColor: accent }} />
+                          <span className="h-5 w-10 rounded-md border border-white/15 bg-white/5" />
+                        </div>
+                        <span className="absolute bottom-3.5 right-3 h-3.5 w-3.5 rounded-full" style={{ backgroundColor: accent2 }} />
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-white">{theme.name}</span>
+                        <span className={`text-[10px] font-black uppercase tracking-[0.18em] ${active ? 'text-emerald-300' : 'text-slate-500 group-hover:text-slate-300'}`}>{active ? 'Active' : 'Select'}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-400">{theme.blurb}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className={websiteSection === 'free-trial' ? 'space-y-4' : 'hidden'}>
               <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/10 p-4">

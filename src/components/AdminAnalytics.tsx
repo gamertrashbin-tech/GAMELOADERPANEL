@@ -158,17 +158,17 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({
               <svg viewBox="0 0 600 240" preserveAspectRatio="none" className="h-52 w-full sm:h-56" role="img" aria-label="Daily revenue line chart">
                 <defs>
                   <linearGradient id="analyticsArea" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#ffab4d" stopOpacity="0.32" />
-                    <stop offset="100%" stopColor="#ffab4d" stopOpacity="0" />
+                    <stop offset="0%" style={{ stopColor: 'var(--gp-chart)' }} stopOpacity="0.32" />
+                    <stop offset="100%" style={{ stopColor: 'var(--gp-chart)' }} stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {[50, 92, 134, 176, 218].map(y => <line key={y} x1="28" x2="572" y1={y} y2={y} stroke="#2c2c2e" strokeWidth="1" />)}
                 <path d={`M ${areaPoints}`} fill="url(#analyticsArea)" />
-                <polyline points={chartPoints} fill="none" stroke="#ffab4d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points={chartPoints} fill="none" style={{ stroke: 'var(--gp-chart)' }} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 {analytics.daily.map((day, index) => {
                   const x = 28 + (index * pointWidth);
                   const y = 218 - ((day.revenue / maxRevenue) * 168);
-                  return <g key={day.start}><title>{`${day.label}: ${money(day.revenue)} • ${day.sales} sales`}</title><circle cx={x} cy={y} r="3.5" fill="#1d1d1f" stroke="#ffc685" strokeWidth="2" /></g>;
+                  return <g key={day.start}><title>{`${day.label}: ${money(day.revenue)} • ${day.sales} sales`}</title><circle cx={x} cy={y} r="3.5" fill="#1d1d1f" style={{ stroke: 'var(--gp-chart-hi)' }} strokeWidth="2" /></g>;
                 })}
               </svg>
               <div className="mt-2 flex items-center justify-between gap-2 text-[9px] font-medium text-slate-500">

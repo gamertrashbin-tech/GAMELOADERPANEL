@@ -1,10 +1,22 @@
 import confetti from 'canvas-confetti';
 
 /**
- * Site palette — blue → violet. The old orange bursts clashed with the
- * dark-navy theme, so every celebration now draws from this list.
+ * Site palette — switches with the active website color theme so every
+ * celebration matches the page: blue keeps the blue → violet bursts, the
+ * crimson theme bursts in red / pink / white. Never orange in either.
  */
-export const CONFETTI_COLORS = ['#4f6bff', '#6b82ff', '#8b5cf6', '#9e83ff', '#3890ff'];
+const BLUE_COLORS = ['#4f6bff', '#6b82ff', '#8b5cf6', '#9e83ff', '#3890ff'];
+const CRIMSON_COLORS = ['#ff3347', '#ff6678', '#f43f5e', '#ff9aa6', '#ffffff'];
+
+/** Default palette (Electric Blue) — kept for callers that want it directly. */
+export const CONFETTI_COLORS = BLUE_COLORS;
+
+/** Reads the live theme off <html data-theme> at burst time. */
+function themeColors(): string[] {
+  return document.documentElement.getAttribute('data-theme') === 'crimson'
+    ? CRIMSON_COLORS
+    : BLUE_COLORS;
+}
 
 type ConfettiOptions = NonNullable<Parameters<typeof confetti>[0]>;
 
@@ -68,7 +80,7 @@ export function celebrate(...bursts: CelebrationBurst[]): void {
     pendingTimers.push(
       window.setTimeout(() => {
         try {
-          confetti({ ...options, colors: CONFETTI_COLORS });
+          confetti({ ...options, colors: themeColors() });
         } catch {
           /* celebration is optional — the purchase stands without it */
         }

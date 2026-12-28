@@ -198,6 +198,8 @@ export interface Settings {
   setupChannelUrl?: string;
   websiteLogoUrl?: string;
   websiteName?: string;
+  /** Website color theme — 'blue' (default) or 'crimson'. See lib/themes.ts. */
+  websiteTheme?: string;
   freeTrialEnabled?: boolean;
   /** Keeps the admin-created manual trial-code redemption option available. */
   redeemTrialCodeEnabled?: boolean;
