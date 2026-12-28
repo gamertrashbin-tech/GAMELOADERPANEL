@@ -14,6 +14,10 @@
 //                       ticket bot (getUpdates) to learn which chat to
 //                       deliver to, then stores chat id + bot username under
 //                       settings/ticketBot.
+//   key-action — { mode, key, userKey, username }
+//                       forwards a user's Delete Key / Reset Key request to
+//                       the same chat (the stock record is already changed
+//                       by the panel before this is called).
 //
 // Config lives in Firebase settings/ticketBot:
 //   botToken     — the ticket bot (set in Admin → Help → Ticket Bot)
@@ -145,6 +149,46 @@ async function handleSend(ticket) {
   return { ok: true };
 }
 
+/** Menu → Delete Key / Reset Key — same chat as stock tickets. The panel
+    has already removed the key from stock (delete) or marked it unused
+    (reset), so this message only tells the admin what happened. */
+async function handleKeyAction({ mode, key, userKey, username }) {
+  const config = await dbGet('settings/ticketBot').catch(() => null);
+  const token = String(config?.botToken || '').trim();
+  const chatId = Number(config?.adminChatId || 0);
+
+  // Not configured yet — the stock record is already changed, so the action
+  // is never lost; delivery simply hasn't been set up.
+  if (!token) return { ok: false, reason: 'not_configured' };
+  if (!chatId) return { ok: false, reason: 'no_chat' };
+
+  const isDelete = mode !== 'reset';
+
+  const text = [
+    isDelete ? '\u{1F5D1} <b>DELETE KEY</b>' : '\u{1F504} <b>RESET KEY</b>',
+    '──────────────────',
+    `<b>Key:</b> <code>${escapeHtml(key)}</code>`,
+    `<b>User:</b> ${escapeHtml(username || userKey)}`,
+    `<b>Stock:</b> ${isDelete ? 'removed automatically' : 'marked unused automatically'}`,
+    '',
+    isDelete
+      ? 'The key was deleted from stock by the user.'
+      : 'The key is back in stock as unused.',
+  ].join('\n');
+
+  const result = await telegramApi(token, 'sendMessage', {
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+  });
+  if (!result.ok) {
+    console.error('key-action sendMessage failed:', result.error_code, result.description);
+    return { ok: false, reason: 'telegram_error' };
+  }
+  return { ok: true };
+}
+
 export default async function handler(request, response) {
   // The panel may run on another origin during local development.
   response.setHeader('Access-Control-Allow-Origin', '*');
@@ -183,6 +227,22 @@ export default async function handler(request, response) {
       }
 
       return sendJson(response, 200, await handleSend(ticket));
+    }
+
+    if (body.action === 'key-action') {
+      const mode = body.mode === 'reset' ? 'reset' : 'delete';
+      const key = String(body.key || '').replace(/[\r\n\t]/g, '').trim().slice(0, 160);
+      const userKey = sanitizeKey(body.userKey);
+      if (!key || !userKey) {
+        return sendJson(response, 400, { ok: false, reason: 'bad_request' });
+      }
+      // Same gate as tickets — only a real signed-in account can trigger a
+      // bot message, so random visitors cannot spam the admin chat.
+      const user = await dbGet(`users/${userKey}`).catch(() => null);
+      if (!user) return sendJson(response, 403, { ok: false, reason: 'unknown_user' });
+
+      const username = String(body.username || user.username || userKey);
+      return sendJson(response, 200, await handleKeyAction({ mode, key, userKey, username }));
     }
 
     return sendJson(response, 400, { error: 'Unknown action.' });

@@ -1120,7 +1120,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 <button
                   type="button"
                   onClick={handleInitiatePayment}
-                  disabled={!selectedProductId || !selectedDurationId || finalAmount <= 0 || (isPreBooking && !preBookingOpen) || isProcessing}
+                  disabled={!selectedProductId || !selectedDurationId || finalAmount <= 0 || (isPreBooking && !preBookingOpen) || (!selectedHasStock && !(isPreBooking && preBookingOpen)) || isProcessing}
                   className="mt-4 w-full group flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl font-bold text-sm text-white bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/[0.04] disabled:text-slate-600 disabled:border disabled:border-white/10 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
                 >
                   {isProcessing ? (

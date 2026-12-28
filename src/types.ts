@@ -43,6 +43,9 @@ export interface LicenseKey {
   key: string;
   used: boolean;
   usedAt?: number;
+  /** userKey of the account the key was issued to (Menu → Key Tools
+      ownership check alongside the account's orders). */
+  usedBy?: string;
   orderId?: string;
   createdAt?: number;
 }

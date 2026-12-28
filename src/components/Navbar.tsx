@@ -15,8 +15,11 @@ import {
   X,
   Wallet,
   KeyRound,
+  Trash2,
+  RotateCcw,
   User
 } from 'lucide-react';
+import { KeyToolModal } from './KeyToolModal';
 
 interface NavbarProps {
   currentSection: string;
@@ -70,6 +73,10 @@ interface NavbarProps {
   walletBalance?: number | null;
   /** Signed-in username shown in the sidebar account footer. */
   userName?: string;
+  /** Signed-in reseller's account key — enables Menu → Key Tools. */
+  userKey?: string;
+  /** License keys this account generated — Delete/Reset Key ownership. */
+  userOwnedKeys?: string[];
   /** Overrides what the Menu button does — the admin panel uses this so the
       navbar button opens the admin sidebar instead of the user drawer. */
   menuAction?: () => void;
@@ -120,18 +127,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   showGenerateItem = true,
   walletBalance = null,
   userName = '',
+  userKey = '',
+  userOwnedKeys = [],
   menuAction
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
+  // Menu → Delete Key / Reset Key — signed-in resellers only.
+  const [keyToolMode, setKeyToolMode] = useState<'delete' | 'reset' | null>(null);
   // Wallet entries only exist for a signed-in reseller account.
   const showWalletItems = showUserMenu && walletBalance !== null && walletBalance !== undefined;
   // Each wallet entry can still be switched off individually by the admin.
   const showBalanceEntry = showWalletItems && showBalanceItem;
   const showGenerateEntry = showWalletItems && showGenerateItem;
+  // Key Tools stay reachable even when every wallet entry is switched off.
+  const showKeyTools = showWalletItems && Boolean(userKey);
   const hasUserMenuItems = showUserMenu && (
     showStoreItem || showRulesItem || showTrackItem || showFaqItem || showSupportItem || showTelegramItem ||
-    showBalanceEntry || showGenerateEntry
+    showBalanceEntry || showGenerateEntry || showKeyTools
   );
   // Auth / account entries are never listed in the menu; the Store itself
   // opens the login gate whenever a signed-out visitor tries to enter.
@@ -443,6 +456,29 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 )}
 
+                {/* Key Tools — Delete Key / Reset Key for this account */}
+                {showKeyTools && (
+                  <div>
+                    {sectionLabel('Key Tools')}
+                    <div className="space-y-1">
+                      {menuRow({
+                        icon: <Trash2 className="w-4 h-4" />,
+                        label: 'Delete Key',
+                        description: 'Remove from stock',
+                        tone: 'danger',
+                        onClick: () => { setIsMenuOpen(false); setKeyToolMode('delete'); }
+                      })}
+                      {menuRow({
+                        icon: <RotateCcw className="w-4 h-4" />,
+                        label: 'Reset Key',
+                        description: 'Back to unused',
+                        tone: 'accent',
+                        onClick: () => { setIsMenuOpen(false); setKeyToolMode('reset'); }
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Admin + Logout — divider rows */}
                 {(showAdminMenu || (Boolean(onLogout) && !showAccountFooter)) && (
                   <div className="pt-3 border-t border-white/[0.06] space-y-1">
@@ -533,6 +569,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             </aside>
           </div>, document.body)}
       </div>
+
+      {/* Menu → Delete Key / Reset Key */}
+      <KeyToolModal
+        mode={keyToolMode}
+        onClose={() => setKeyToolMode(null)}
+        userKey={userKey}
+        userName={userName}
+        ownedKeys={userOwnedKeys}
+      />
 
       {showRulesModal && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-2xl overscroll-none" role="dialog" aria-modal="true" aria-label="Follow Rules" onWheel={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()}>

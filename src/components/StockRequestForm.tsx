@@ -118,7 +118,7 @@ export const StockRequestForm: React.FC<StockRequestFormProps> = ({
             <button
               type="button"
               onClick={reset}
-              className="mt-3 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-white/15 bg-white/[0.06] text-white text-xs font-bold hover:bg-white/[0.1] hover:border-white/25 transition-colors active:scale-[0.99]"
+              className="mt-3 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-colors active:scale-[0.99]"
             >
               <Send className="w-3.5 h-3.5" /> Send another request
             </button>

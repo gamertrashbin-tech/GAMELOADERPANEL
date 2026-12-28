@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Network } from '@capacitor/network';
@@ -324,6 +324,19 @@ export default function App() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [preBookings, setPreBookings] = useState<PreBooking[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+
+  // License keys this account generated (order records carry the owner and
+  // the key) — Menu → Delete Key / Reset Key only accepts these.
+  const userOwnedKeys = useMemo(() => {
+    if (!currentUser) return [];
+    const owned = new Set<string>();
+    for (const order of orders) {
+      if (order.userKey !== currentUser.key) continue;
+      if (order.licenseKey) owned.add(order.licenseKey);
+      for (const key of order.licenseKeys || []) if (key) owned.add(key);
+    }
+    return Array.from(owned);
+  }, [orders, currentUser]);
   const [balancePackages, setBalancePackages] = useState<BalancePackage[]>([]);
   const [settings, setSettings] = useState<Settings>({
     famGatewayApiKey: '',
@@ -818,6 +831,8 @@ export default function App() {
         walletBalance={currentUser && showUserPanel ? currentUser.balance : null}
         menuAction={currentSection === 'admin' ? () => setAdminNavOpen(true) : undefined}
         userName={currentUser?.username ?? ''}
+        userKey={currentUser && showUserPanel ? currentUser.key : ''}
+        userOwnedKeys={userOwnedKeys}
       />}
 
       {/* Main Dynamic View Content */}
