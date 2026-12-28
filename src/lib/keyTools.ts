@@ -1,13 +1,13 @@
 // Key tools — the user's Menu → Delete Key / Reset Key.
 //
-// Delete removes the pasted key from stock; Reset flips a used key back to
-// unused so it can be generated again. Order of operations mirrors stock
-// tickets: the stock record is changed in Firebase FIRST, so the action
-// always lands; the Telegram delivery afterwards is best-effort and silent —
-// no bot identity, nothing that could leak which bot is used back to the
-// user. Only keys the signed-in account generated may be acted on.
+// Delete removes the pasted key from stock. Reset NEVER touches stock: it
+// validates the key and sends the admin a "please reset this key" request,
+// and the admin resets it manually after it arrives. Both actions notify
+// the same chat as Request Stock. The Telegram delivery is best-effort and
+// silent — no bot identity, nothing that could leak which bot is used back
+// to the user. Only keys the signed-in account generated may be acted on.
 
-import { getData, deleteData, updateData } from './firebase';
+import { getData, deleteData } from './firebase';
 import { LicenseKey } from '../types';
 
 export type KeyActionMode = 'delete' | 'reset';
@@ -81,8 +81,10 @@ export async function performKeyAction(options: {
     if (mode === 'delete') {
       await deleteData(`licenseKeys/${id}`);
     } else {
+      // Reset never changes stock — the admin resets manually once the
+      // request arrives. Only a key that is already unused is refused,
+      // since there would be nothing to reset.
       if (!record.used) return { ok: false, error: 'already_available' };
-      await updateData(`licenseKeys/${id}`, { used: false });
     }
   } catch {
     return { ok: false, error: 'failed' };

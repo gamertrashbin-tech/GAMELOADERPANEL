@@ -1,7 +1,8 @@
 // Flat bento modal for the user's Menu → Delete Key / Reset Key.
-// The reseller pastes a key they generated, presses Send, and the stock
-// record changes immediately (see src/lib/keyTools.ts). The success copy
-// never mentions which bot — or that one — receives the request.
+// The reseller pastes a key they generated and presses Send: Delete removes
+// the record from stock right away, Reset only sends the admin a reset
+// request (stock is never changed by Reset — see src/lib/keyTools.ts).
+// The success copy never mentions which bot — or that one — receives it.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -99,10 +100,10 @@ export const KeyToolModal = ({ mode, onClose, userKey, userName, ownedKeys }: Ke
       if (result.ok) {
         setStatus({
           kind: 'success',
-          title: isDelete ? 'Key deleted' : 'Key reset',
+          title: isDelete ? 'Key deleted' : 'Reset requested',
           body: isDelete
             ? 'Removed from stock — the request has been sent to the admin.'
-            : 'Marked unused and back in stock — the request has been sent to the admin.',
+            : 'Sent to the admin — they will reset this key manually. Stock is unchanged.',
         });
         setValue('');
       } else {
@@ -139,7 +140,7 @@ export const KeyToolModal = ({ mode, onClose, userKey, userName, ownedKeys }: Ke
                 {isDelete ? 'Delete Key' : 'Reset Key'}
               </h3>
               <p className="text-[11px] text-slate-400 truncate">
-                {isDelete ? 'Remove a key from stock' : 'Mark a used key unused again'}
+                {isDelete ? 'Remove a key from stock' : 'Request an admin reset'}
               </p>
             </div>
           </div>
@@ -164,7 +165,7 @@ export const KeyToolModal = ({ mode, onClose, userKey, userName, ownedKeys }: Ke
               value={value}
               onChange={(e) => {
                 setValue(e.target.value);
-                if (status?.kind === 'error') setStatus(null);
+                if (status) setStatus(null);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSend(); }}
               placeholder="GP-XXXX-XXXX-XXXX-XXXX"

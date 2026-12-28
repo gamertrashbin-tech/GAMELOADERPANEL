@@ -16,8 +16,9 @@
 //                       settings/ticketBot.
 //   key-action — { mode, key, userKey, username }
 //                       forwards a user's Delete Key / Reset Key request to
-//                       the same chat (the stock record is already changed
-//                       by the panel before this is called).
+//                       the same chat. Delete has already removed the stock
+//                       record; Reset changes nothing — the admin resets
+//                       manually after the message arrives.
 //
 // Config lives in Firebase settings/ticketBot:
 //   botToken     — the ticket bot (set in Admin → Help → Ticket Bot)
@@ -149,9 +150,9 @@ async function handleSend(ticket) {
   return { ok: true };
 }
 
-/** Menu → Delete Key / Reset Key — same chat as stock tickets. The panel
-    has already removed the key from stock (delete) or marked it unused
-    (reset), so this message only tells the admin what happened. */
+/** Menu → Delete Key / Reset Key — same chat as stock tickets. Delete has
+    already removed the stock record; Reset never touches stock (the admin
+    resets manually), so the message says exactly what is still needed. */
 async function handleKeyAction({ mode, key, userKey, username }) {
   const config = await dbGet('settings/ticketBot').catch(() => null);
   const token = String(config?.botToken || '').trim();
@@ -169,11 +170,11 @@ async function handleKeyAction({ mode, key, userKey, username }) {
     '──────────────────',
     `<b>Key:</b> <code>${escapeHtml(key)}</code>`,
     `<b>User:</b> ${escapeHtml(username || userKey)}`,
-    `<b>Stock:</b> ${isDelete ? 'removed automatically' : 'marked unused automatically'}`,
+    `<b>Stock:</b> ${isDelete ? 'removed automatically' : 'unchanged — needs a manual reset'}`,
     '',
     isDelete
       ? 'The key was deleted from stock by the user.'
-      : 'The key is back in stock as unused.',
+      : 'Reset this key manually — stock was not changed.',
   ].join('\n');
 
   const result = await telegramApi(token, 'sendMessage', {
